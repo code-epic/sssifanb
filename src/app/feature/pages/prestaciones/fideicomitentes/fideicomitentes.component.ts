@@ -18,6 +18,7 @@ import {
   GRADOS_MILITARES,
 } from "src/app/core/models/militar/militar.model";
 import { environment } from "src/environments/environment";
+import { firstValueFrom } from "rxjs";
 
 @Component({
   selector: "app-prest-fideicomitentes",
@@ -111,6 +112,11 @@ export class FideicomitentesComponent
   public abrirAuditoria(comp: any): void {
     this.auditoriaComponente = comp.sigla || comp.nombre;
     this.mostrarAuditoria = true;
+  }
+
+  public cerrarAuditoria(): void {
+    this.mostrarAuditoria = false;
+    this.loadPendingData();
   }
 
   // --- CONFIG: Tabla Principal (Fideicomitentes) ---
@@ -275,7 +281,58 @@ export class FideicomitentesComponent
   }
 
   public filtrarDatosPorTab(): void {
+    this.actualizarAccionesTablaPorTab();
     this.pendingTableData = this.obtenerListaPorTab();
+  }
+
+  private actualizarAccionesTablaPorTab(): void {
+    const esTabCsv =
+      this.currentTabId === "APROBADO" || this.currentTabId === "RECHAZADO";
+
+    const acciones = esTabCsv
+      ? [
+          {
+            name: "visualizar_csv",
+            icon: "fa-eye",
+            tooltip: "Visualizar CSV en Visor Seguro SDC",
+            buttonClass: "btn-circular btn-teal-soft shadow-sm mr-2",
+          },
+          {
+            name: "descargar_csv",
+            icon: "fa-cloud-download-alt",
+            tooltip: "Descargar CSV en Contenedor SDC",
+            buttonClass: "btn-circular btn-success-soft shadow-sm",
+          },
+        ]
+      : [
+          {
+            name: "procesar",
+            icon: "fa-cogs",
+            tooltip: "Procesar",
+            buttonClass: "btn-circular btn-success-soft shadow-sm ml-2",
+          },
+        ];
+
+    this.pendingTableConfig = {
+      ...this.pendingTableConfig,
+      hoverActions: !esTabCsv,
+      actions: acciones,
+    };
+  }
+
+  private esRegistroRechazos(item: any): boolean {
+    if (!item) return false;
+    const tipo = String(item?.tipo || "").toUpperCase();
+    const id = String(item?.id || "").toUpperCase();
+    const origen = String(item?.origen || "").toLowerCase();
+    const est = String(item?.estatus || "").toUpperCase();
+    return (
+      tipo === "NOTIFICACION_RECHAZOS" ||
+      id.startsWith("AUD-") ||
+      origen.startsWith("rechazos_") ||
+      est === "RECHAZADO" ||
+      est === "RECHAZADA"
+    );
   }
 
   public onMailboxRefresh(): void {
@@ -306,9 +363,16 @@ export class FideicomitentesComponent
           rawData = [data]; // En caso de que devuelva el objeto directo
         }
 
-        const mappedData = rawData.map((item) => ({
-          ...item,
-          idFormat: `
+        const mappedData = rawData.map((item: any) => {
+          const esRechazo = this.esRegistroRechazos(item);
+          const estatusNormalizado = esRechazo
+            ? "RECHAZADO"
+            : item.estatus || "PENDIENTE";
+
+          return {
+            ...item,
+            estatus: estatusNormalizado,
+            idFormat: `
                         <div class="d-flex flex-column align-items-start">
                             <span class="text-dark font-weight-600 mb-1" style="font-size: 0.9rem;">${item.id || "N/A"}</span>
                             <small class="text-muted text-truncate" style="font-size: 0.75rem; max-width: 150px;" title="${item.responsable || "SISTEMA"}">
@@ -316,12 +380,13 @@ export class FideicomitentesComponent
                             </small>
                         </div>
                     `,
-          componenteFormat: this.getComponentBadge(item.componente || "N/A"),
-          origenFormat: `<span class="text-dark font-weight-600" style="font-size: 0.9rem;"><i class="fas fa-file-csv text-muted mr-1"></i>${item.origen || ""}</span>`,
-          cantidadFormat: `<span class="text-dark font-weight-600" style="font-size: 0.9rem;">${item.procesados || 0}</span>`,
-          fechaFormat: this.formatFechaRelativa(item.fecha),
-          estatusFormat: this.getStatusBadge(item.estatus || "PENDIENTE"),
-        }));
+            componenteFormat: this.getComponentBadge(item.componente || "N/A"),
+            origenFormat: `<span class="text-dark font-weight-600" style="font-size: 0.9rem;"><i class="fas fa-file-csv ${esRechazo ? "text-danger" : "text-muted"} mr-1"></i>${item.origen || ""}</span>`,
+            cantidadFormat: `<span class="text-dark font-weight-600" style="font-size: 0.9rem;">${item.procesados || 0}</span>`,
+            fechaFormat: this.formatFechaRelativa(item.fecha),
+            estatusFormat: this.getStatusBadge(estatusNormalizado),
+          };
+        });
 
         this.masterPendingData = [...mappedData];
         this.filtrarDatosPorTab();
@@ -636,11 +701,39 @@ export class FideicomitentesComponent
         size: "md",
         windowClass: "pastel-modal",
       });
+    } else if (
+      event.actionName === "visualizar_csv" ||
+      event.actionName === "descargar_csv"
+    ) {
+      void this.abrirCsvEnVisorFideicomitente(event.row);
+    }
+  }
+
+  public onPendingTableRowClick(row: any): void {
+    if (this.currentTabId === "APROBADO" || this.currentTabId === "RECHAZADO") {
+      void this.abrirCsvEnVisorFideicomitente(row);
     }
   }
 
   public confirmarAprobacion(): void {
-    // alert(`Fideicomitente ${this.selectedItem?.id} aprobado.`);
+    const itemProcesado = this.selectedItem;
+    if (!itemProcesado) {
+      this.modalService.dismissAll();
+      return;
+    }
+
+    const estatusActual = String(itemProcesado.estatus || "PENDIENTE")
+      .trim()
+      .toUpperCase();
+
+    // Si la nómina ya está EN REVISIÓN, al pulsar Procesar se cierra la auditoría:
+    // se consolida y envía el CSV de rechazos (con campo motivo desde err-fideicomitentes)
+    // y se cambia el estatus de la nómina de EN REVISIÓN a PROCESADO.
+    if (estatusActual === "EN REVISIÓN" || estatusActual === "EN REVISION") {
+      this.modalService.dismissAll();
+      void this.procesarCierreAuditoriaNomina(itemProcesado);
+      return;
+    }
 
     this.isLoadingData = true;
     const netInfo = JSON.parse(sessionStorage.getItem("net_info") || "{}");
@@ -658,22 +751,582 @@ export class FideicomitentesComponent
     };
 
     console.log(fnx);
-    const itemProcesado = this.selectedItem;
     this.apiService.post("fnx", fnx).subscribe({
       next: (data: any) => {
         console.log(data);
-        // this.id = data.contenido.id //id de la funcion fnx
-        // this.logContent += "\n// Petitorio aceptado. Procesando en segundo plano...";
         this.isLoadingData = false;
         this.actualizarEstatusNomina(itemProcesado, "EN REVISIÓN");
       },
       error: (error) => {
         this.isLoadingData = false;
-        // this.logContent += "\n// ERROR: No se pudo contactar con el núcleo de cálculos.";
       },
     });
 
     this.modalService.dismissAll();
+  }
+
+  private normalizarCodigoComponente(valor?: string | null): string {
+    const v = String(valor || "")
+      .trim()
+      .toUpperCase();
+    if (!v) return "";
+    if (v.startsWith("EJ") || v.includes("EJERC") || v.includes("EJÉRC")) {
+      return "EJ";
+    }
+    if (v.startsWith("AR") || v.includes("ARMADA")) {
+      return "AR";
+    }
+    if (v.startsWith("AV") || v.includes("AVIAC")) {
+      return "AV";
+    }
+    if (
+      v.startsWith("GN") ||
+      v.startsWith("GU") ||
+      v.includes("GUARDIA") ||
+      v.includes("GNB")
+    ) {
+      return "GN";
+    }
+    return v.substring(0, 2);
+  }
+
+  private getNombreComponenteMinusculas(codigo: string): string {
+    switch (this.normalizarCodigoComponente(codigo)) {
+      case "EJ":
+        return "ejercito";
+      case "AR":
+        return "armada";
+      case "AV":
+        return "aviacion";
+      case "GN":
+        return "guardia";
+      default:
+        return (codigo || "").toLowerCase();
+    }
+  }
+
+  private extraerListaErrFideicomitentes(data: any): any[] {
+    if (!data) return [];
+    if (typeof data === "string") {
+      try {
+        return this.extraerListaErrFideicomitentes(JSON.parse(data));
+      } catch {
+        return [];
+      }
+    }
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data["err-fideicomitentes"])) {
+      return data["err-fideicomitentes"];
+    }
+    if (Array.isArray(data.Cuerpo)) return data.Cuerpo;
+    if (data.Cuerpo && Array.isArray(data.Cuerpo["err-fideicomitentes"])) {
+      return data.Cuerpo["err-fideicomitentes"];
+    }
+    if (typeof data.rs === "string") {
+      try {
+        return this.extraerListaErrFideicomitentes(JSON.parse(data.rs));
+      } catch {
+        // continuar evaluando otras llaves
+      }
+    }
+    if (Array.isArray(data.rs)) return data.rs;
+    if (Array.isArray(data.contenido)) return data.contenido;
+    if (Array.isArray(data.datos)) return data.datos;
+    if (Array.isArray(data.listado)) return data.listado;
+    if (
+      typeof data === "object" &&
+      (data.cedula || data.linea_base || data.linea)
+    ) {
+      return [data];
+    }
+    return [];
+  }
+
+  private async consultarRechazosErrPorComponente(
+    codigoComponente: string,
+  ): Promise<any[]> {
+    const comp = this.normalizarCodigoComponente(codigoComponente);
+    if (!comp) return [];
+
+    try {
+      const data: any = await firstValueFrom(
+        this.apiService.post("crud", {
+          funcion: environment.funcion.CONSULTAR_RECHAZOS_FIDEICOMITENTES,
+          parametros: comp,
+        }),
+      );
+      const todos = this.extraerListaErrFideicomitentes(data);
+      return todos.filter((item: any) => {
+        if (!item || !(item.cedula || item.linea_base || item.linea)) {
+          return false;
+        }
+        const itemComp = item.componente
+          ? this.normalizarCodigoComponente(String(item.componente))
+          : comp;
+        return !itemComp || itemComp === comp;
+      });
+    } catch (err) {
+      console.error(
+        "[Fideicomitentes] Error consultando err-fideicomitentes:",
+        err,
+      );
+      return [];
+    }
+  }
+
+  private construirCsvRechazosConMotivo(lista: any[]): string {
+    const separator = ";";
+    const headers = [
+      "cedula",
+      "grado",
+      "n_hijos",
+      "fecha_ingreso",
+      "f_ult_ascenso",
+      "st_profesion",
+      "anio_reconocido",
+      "mes_reconocido",
+      "dia_reconocido",
+      "motivo",
+    ];
+
+    const escapar = (val: unknown): string => {
+      const str = val === null || val === undefined ? "" : String(val);
+      const limpio = str.replace(/"/g, '""');
+      return /["\n\r;,]/.test(limpio) ? `"${limpio}"` : limpio;
+    };
+
+    const rows = lista.map((item: any) => {
+      const lineaBase = String(item?.linea_base || item?.linea || "").trim();
+      const delimiter = lineaBase.includes(";") ? ";" : ",";
+      const cols = lineaBase ? lineaBase.split(delimiter) : [];
+
+      return [
+        item?.cedula || (cols[0] || "").trim(),
+        (cols[1] || "").trim(),
+        (cols[2] || "").trim(),
+        (cols[3] || "").trim(),
+        (cols[4] || "").trim(),
+        (cols[5] || "").trim(),
+        (cols[6] || "").trim(),
+        (cols[7] || "").trim(),
+        (cols[8] || "").trim(),
+        item?.motivo || "",
+      ]
+        .map(escapar)
+        .join(separator);
+    });
+
+    return headers.join(separator) + "\n" + rows.join("\n");
+  }
+
+  private async subirArchivoRechazosZstd(
+    csvContent: string,
+    nombreZst: string,
+  ): Promise<any> {
+    try {
+      const bytes = new TextEncoder().encode("\ufeff" + csvContent);
+      const safeArray = await new Promise<Uint8Array>((resolve, reject) => {
+        ZstdCodec.run((zstd: any) => {
+          try {
+            const simple = new zstd.Simple();
+            const compressedWasm = simple.compress(bytes);
+            resolve(new Uint8Array(compressedWasm));
+          } catch (err) {
+            reject(err);
+          }
+        });
+      });
+
+      const blob = new Blob([safeArray], { type: "application/zstd" });
+      const file = new File([blob], nombreZst, { type: "application/zstd" });
+      const formData = new FormData();
+      formData.append("archivos", file);
+      formData.append("identificador", "REC-Fideicomitentes");
+      formData.append("return", "true");
+
+      return await new Promise<any>((resolve) => {
+        this.fileService.uploadWithProgress("subirarchivos", formData).subscribe({
+          next: (event: any) => {
+            if (event.state === "DONE") {
+              resolve(event.body || null);
+            }
+          },
+          error: () => resolve(null),
+        });
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  private async procesarCierreAuditoriaNomina(itemNomina: any): Promise<void> {
+    this.isLoadingData = true;
+    const codigoComponente = String(itemNomina?.componente || "")
+      .trim()
+      .toUpperCase();
+    const fechaCierre = new Date().toISOString();
+    const fechaTag = fechaCierre.split("T")[0].replace(/-/g, "");
+    const loteAuditoriaId = `AUD-${codigoComponente}-${fechaTag}-${new Date().getTime()}`;
+    const nombreCsv = `rechazos_${codigoComponente}_${fechaTag}.csv`;
+    const nombreZst = `${nombreCsv}.zst`;
+
+    try {
+      const rechazos = await this.consultarRechazosErrPorComponente(
+        codigoComponente,
+      );
+      const pendientesNotificar = rechazos.filter(
+        (r: any) =>
+          String(r?.estado_envio || "")
+            .trim()
+            .toUpperCase() !== "NOTIFICADO",
+      );
+      const listaAEnviar =
+        pendientesNotificar.length > 0 ? pendientesNotificar : rechazos;
+
+      if (listaAEnviar.length > 0) {
+        const csvContenido = this.construirCsvRechazosConMotivo(listaAEnviar);
+        const uploadBody = await this.subirArchivoRechazosZstd(
+          csvContenido,
+          nombreZst,
+        );
+
+        for (const item of listaAEnviar) {
+          const idDoc =
+            item.id ||
+            `REC-${codigoComponente}-${item.cedula}-${new Date().getTime()}`;
+          const docActualizado = {
+            ...item,
+            id: idDoc,
+            status: "RECHAZADO",
+            estado_envio: "NOTIFICADO",
+            lote_auditoria_id: item.lote_auditoria_id || loteAuditoriaId,
+            fecha_notificacion: item.fecha_notificacion || fechaCierre,
+            leido_componente: false,
+            archivo_respaldo: nombreZst,
+          };
+          delete docActualizado._id;
+
+          await firstValueFrom(
+            this.apiService.post("ccoleccion", {
+              coleccion: "err-fideicomitentes",
+              objeto: docActualizado,
+              donde: `{\"id\":\"${idDoc}\"}`,
+              driver: "MGDBA",
+              upsert: true,
+            }),
+          );
+        }
+
+        const yaExisteLote = this.masterPendingData.some(
+          (m: any) =>
+            this.esRegistroRechazos(m) &&
+            String(m?.componente || "").toUpperCase() === codigoComponente &&
+            String(m?.origen || "") === nombreCsv,
+        );
+
+        if (!yaExisteLote || pendientesNotificar.length > 0) {
+          const rechazosLotePayload = listaAEnviar.map((s: any) => ({
+            id: s.id || "",
+            cedula: s.cedula || "",
+            linea_base: s.linea_base || s.linea || "",
+            motivo: s.motivo || "",
+            status: "RECHAZADO",
+            componente: codigoComponente,
+            usuario: s.usuario || itemNomina?.responsable || "PRESTACIONES",
+            fecha: s.fecha || fechaCierre,
+            lote_auditoria_id: loteAuditoriaId,
+          }));
+
+          const notificacionLote = {
+            ...(uploadBody || {}),
+            id: loteAuditoriaId,
+            tipo: "NOTIFICACION_RECHAZOS",
+            componente: codigoComponente,
+            estatus: "RECHAZADO",
+            origen: nombreCsv,
+            archivo_respaldo: nombreZst,
+            procesados: listaAEnviar.length,
+            errores: listaAEnviar.length,
+            ok: 0,
+            taza: 0,
+            responsable: itemNomina?.responsable || "PRESTACIONES",
+            fecha: fechaCierre,
+            lote_auditoria_id: loteAuditoriaId,
+            leido_componente: false,
+            rechazos_lote: rechazosLotePayload,
+          };
+
+          await firstValueFrom(
+            this.apiService.post("ccoleccion", {
+              coleccion: "file-fideicomitentes",
+              objeto: notificacionLote,
+              donde: `{\"id\":\"${loteAuditoriaId}\"}`,
+              driver: "MGDBA",
+              upsert: true,
+            }),
+          );
+        }
+      }
+
+      // Actualizar el estatus de la nómina de EN REVISIÓN a PROCESADO
+      this.isLoadingData = false;
+      this.actualizarEstatusNomina(itemNomina, "PROCESADO");
+      this.utilService.AlertMini(
+        "top-end",
+        "success",
+        `Auditoría procesada: nómina pasada a PROCESADO (${codigoComponente})`,
+        3000,
+      );
+    } catch (err) {
+      this.isLoadingData = false;
+      console.error(
+        "[Fideicomitentes] Error al procesar cierre de auditoría:",
+        err,
+      );
+      this.utilService.AlertMini(
+        "top-end",
+        "error",
+        "Error al procesar el cierre de auditoría",
+        3000,
+      );
+    }
+  }
+
+  public async abrirCsvEnVisorFideicomitente(row: any): Promise<void> {
+    if (!row) return;
+    const codigoComponente = this.normalizarCodigoComponente(row?.componente);
+    const esRechazo =
+      this.currentTabId === "RECHAZADO" || this.esRegistroRechazos(row);
+
+    try {
+      if (esRechazo) {
+        // Nivel 1: Datos de rechazos almacenados directamente en el lote de file-fideicomitentes
+        let listaFinal: any[] =
+          Array.isArray(row?.rechazos_lote) && row.rechazos_lote.length > 0
+            ? row.rechazos_lote
+            : [];
+
+        // Nivel 2: Consultar err-fideicomitentes vía IPSFA_CRechazosFideicomitentes por componente
+        if (!listaFinal.length) {
+          const rechazos = await this.consultarRechazosErrPorComponente(
+            codigoComponente,
+          );
+          const loteId = String(row?.lote_auditoria_id || row?.id || "").trim();
+          const filtrados =
+            loteId && loteId.startsWith("AUD-")
+              ? rechazos.filter(
+                  (r: any) =>
+                    String(r?.lote_auditoria_id || "").trim() === loteId,
+                )
+              : rechazos;
+          listaFinal = filtrados.length > 0 ? filtrados : rechazos;
+        }
+
+        // Nivel 3: Respaldo desde IPSFA_CRevisionFidecomimites para lotes previos (ej. AUD-AR-...)
+        if (!listaFinal.length) {
+          const limiteLote = Number(row?.procesados || row?.errores || 0);
+          listaFinal = await this.consultarRechazosRevisionStream(
+            codigoComponente,
+            limiteLote,
+          );
+        }
+
+        if (!listaFinal.length) {
+          this.utilService.AlertMini(
+            "top-end",
+            "info",
+            `No existen rechazos registrados para el componente ${codigoComponente}`,
+            3000,
+          );
+          return;
+        }
+
+        const csvContent = this.construirCsvRechazosConMotivo(listaFinal);
+        const fechaTag = new Date()
+          .toISOString()
+          .split("T")[0]
+          .replace(/-/g, "");
+        const fileName =
+          row?.origen && String(row.origen).toLowerCase().endsWith(".csv")
+            ? String(row.origen)
+            : `rechazos_${codigoComponente}_${fechaTag}.csv`;
+        this.utilService.openCsvInContainer(csvContent, fileName);
+        this.utilService.AlertMini(
+          "top-end",
+          "success",
+          `${fileName} (${listaFinal.length} rechazo(s)) abierto en Visor Seguro SDC`,
+          2500,
+        );
+        return;
+      }
+
+      // Para nóminas en pestaña Aprobados / Procesados: construir CSV del componente desde IPSFA_CTmpComponente
+      // excluyendo las cédulas rechazadas en err-fideicomitentes
+      const [rechazosComp, filasProcesadas] = await Promise.all([
+        this.consultarRechazosErrPorComponente(codigoComponente),
+        this.consultarFilasNominaComponente(codigoComponente),
+      ]);
+
+      const cedulasRechazadas = new Set(
+        rechazosComp
+          .map((r: any) => String(r?.cedula || "").trim())
+          .filter(Boolean),
+      );
+
+      const filasFinales = filasProcesadas.filter(
+        (f) => !cedulasRechazadas.has(f.cedula),
+      );
+      const dataset = filasFinales.length > 0 ? filasFinales : filasProcesadas;
+
+      if (!dataset.length) {
+        this.utilService.AlertMini(
+          "top-end",
+          "info",
+          `No existen registros procesados disponibles para el componente ${codigoComponente}`,
+          3000,
+        );
+        return;
+      }
+
+      let fileName = String(
+        row?.origen || `nomina_procesada_${codigoComponente}.csv`,
+      ).trim();
+      if (fileName.toLowerCase().endsWith(".zst")) {
+        fileName = fileName.slice(0, -4);
+      }
+      if (!fileName.toLowerCase().endsWith(".csv")) {
+        fileName = `${fileName}.csv`;
+      }
+
+      this.utilService.downloadCSV(dataset, fileName);
+      this.utilService.AlertMini(
+        "top-end",
+        "success",
+        `${fileName} (${dataset.length} registros) abierto en Visor Seguro SDC`,
+        2500,
+      );
+    } catch (err) {
+      console.error(
+        "[Fideicomitentes] Error al abrir CSV en Visor Seguro SDC:",
+        err,
+      );
+      this.utilService.AlertMini(
+        "top-end",
+        "error",
+        "Error al abrir el archivo CSV en el Visor Seguro SDC",
+        3000,
+      );
+    }
+  }
+
+  private async consultarFilasNominaComponente(
+    codigoComponente: string,
+  ): Promise<Record<string, string>[]> {
+    const compParam = this.getNombreComponenteMinusculas(codigoComponente);
+    if (!compParam) return [];
+
+    const payload = {
+      funcion: environment.funcion.LISTAR_TMP_COMPONENTE,
+      parametros: compParam,
+    };
+
+    const filas: Record<string, string>[] = [];
+    const normFecha = (v: unknown): string => {
+      if (v === null || v === undefined || v === "") return "";
+      const s = String(v).trim();
+      return s.includes("T") ? s.split("T")[0] : s;
+    };
+
+    await this.apiService.postStream("crudstream", payload, (element: any) => {
+      if (!element) return;
+      filas.push({
+        cedula: String(element.cedula ?? "").trim(),
+        grado: String(element.grado ?? "").trim(),
+        n_hijos: String(element.n_hijos ?? element.numero_hijos ?? "0").trim(),
+        fecha_ingreso: normFecha(element.fecha_ingreso ?? element.f_ingreso),
+        f_ult_ascenso: normFecha(
+          element.f_ult_ascenso ?? element.fecha_ultimo_ascenso,
+        ),
+        st_profesion: String(
+          element.st_profesion ?? element.profesion ?? "0",
+        ).trim(),
+        anio_reconocido: String(element.anio_reconocido ?? "0").trim(),
+        mes_reconocido: String(element.mes_reconocido ?? "0").trim(),
+        dia_reconocido: String(element.dia_reconocido ?? "0").trim(),
+      });
+    });
+
+    return filas;
+  }
+
+  private async consultarRechazosRevisionStream(
+    codigoComponente: string,
+    limite: number = 0,
+  ): Promise<any[]> {
+    const compId = this.getComponenteInt(codigoComponente);
+    if (!compId) return [];
+
+    const payload = {
+      funcion: environment.funcion.LISTAR_REVISION_FIDEICOMITENTES,
+      parametros: compId.toString(),
+    };
+
+    const acumulados: any[] = [];
+
+    try {
+      await this.apiService.postStream("crudstream", payload, (item: any) => {
+        if (!item || !Array.isArray(item.listado)) return;
+        item.listado.forEach((element: any) => {
+          if (!element) return;
+          const linea = String(element.linea || "").trim();
+          const cedula = String(
+            element.cedula || (linea ? linea.split(/[;,]/)[0] : ""),
+          ).trim();
+          if (!cedula && !linea) return;
+
+          let motivoTexto = "DISCREPANCIA DETECTADA EN AUDITORÍA";
+          if (element.motivo) {
+            if (typeof element.motivo === "string") {
+              motivoTexto = element.motivo.toUpperCase();
+            } else if (
+              Array.isArray(element.motivo.campos) &&
+              element.motivo.campos.length > 0
+            ) {
+              motivoTexto = element.motivo.campos
+                .map(
+                  (c: any) =>
+                    `${c.campo || ""}: CSV(${c.valor_csv ?? ""}) vs IPSFA(${c.valor_sssifanb ?? ""})`,
+                )
+                .join(" | ")
+                .toUpperCase();
+            } else if (
+              Array.isArray(element.motivo.categorias) &&
+              element.motivo.categorias.length > 0
+            ) {
+              motivoTexto = `DISCREPANCIA EN ${element.motivo.categorias.join(", ").toUpperCase()}`;
+            }
+          }
+
+          acumulados.push({
+            cedula,
+            linea_base: linea,
+            motivo: motivoTexto,
+            componente: codigoComponente,
+            status: "RECHAZADO",
+          });
+        });
+      });
+    } catch (err) {
+      console.warn(
+        "[Fideicomitentes] Error consultando respaldo desde IPSFA_CRevisionFidecomimites:",
+        err,
+      );
+    }
+
+    if (limite > 0 && acumulados.length > limite) {
+      return acumulados.slice(0, limite);
+    }
+    return acumulados;
   }
 
   private actualizarEstatusNomina(item: any, nuevoEstatus: string): void {

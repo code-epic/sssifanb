@@ -109,7 +109,7 @@
     <!-- VISTA AUDITORIA DISCREPANCIAS -->
     <app-auditoria-discrepancias *ngIf="mostrarAuditoria" 
         [componenteSeleccionado]="auditoriaComponente" 
-        (volver)="mostrarAuditoria = false">
+        (volver)="cerrarAuditoria()">
     </app-auditoria-discrepancias>
 
     <!-- MAIN VIEW: MAILBOX LAYOUT -->
@@ -174,7 +174,8 @@
     <!-- BODY MAILBOX -->
     <ng-container mailbox-body>
         <app-dynamic-table [config]="pendingTableConfig" [data]="pendingTableData"
-            (actionClicked)="onPendingTableAction($event)">
+            (actionClicked)="onPendingTableAction($event)"
+            (rowClicked)="onPendingTableRowClick($event)">
         </app-dynamic-table>
     </ng-container>
 </app-mailbox-layout>

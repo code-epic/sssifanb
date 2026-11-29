@@ -148,6 +148,12 @@
         color: #10b981;
         &:hover { background: #10b981; color: white; box-shadow: 0 4px 8px rgba(16, 185, 129, 0.2); transform: translateY(-2px); }
     }
+
+    &.btn-teal-soft {
+        background: rgba(94, 170, 168, 0.12);
+        color: #4a8b89;
+        &:hover { background: linear-gradient(135deg, #5eaaa8 0%, #4a8b89 100%); color: #ffffff; box-shadow: 0 4px 8px rgba(74, 139, 137, 0.25); transform: translateY(-2px); }
+    }
 }
 
 .badge-table {

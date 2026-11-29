@@ -482,3 +482,79 @@ $card-pastel-teal: #598c89;
     100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
 }
 
+// Banner de Notificación de Cierre de Auditoría en Tab Revisión
+.notificacion-auditoria-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 0.85rem 1.1rem;
+    border-radius: 12px;
+    background: rgba(94, 170, 168, 0.08);
+    border: 1px solid rgba(94, 170, 168, 0.25);
+    border-left: 4px solid #4a8b89;
+
+    &.is-unread {
+        background: rgba(245, 158, 11, 0.08);
+        border-color: rgba(245, 158, 11, 0.3);
+        border-left-color: #d97706;
+
+        .notif-icon-box {
+            background: rgba(245, 158, 11, 0.16);
+            color: #b45309;
+        }
+
+        .notif-title {
+            color: #92400e;
+        }
+    }
+}
+
+.notif-icon-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(94, 170, 168, 0.16);
+    color: #4a8b89;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.notif-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.notif-title {
+    font-size: 0.86rem;
+    color: #1e293b;
+}
+
+.notif-lote-chip {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+}
+
+.notif-obs {
+    font-size: 0.78rem;
+    color: #475569;
+    margin-top: 3px;
+}
+
+.notif-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    margin-top: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #64748b;
+}
+

@@ -2,9 +2,7 @@
 <div class="fade-in w-100">
 
     <!-- Estadísticas Detalladas (Premium Soft Cards) -->
-    <div class="stats-grid"
-         [class.mb-4]="showCards"
-         [ngStyle]="{
+    <div class="stats-grid" z [class.mb-4]="showCards" [ngStyle]="{
             'opacity': showCards ? 1 : 0,
             'max-height': showCards ? '500px' : '0px',
             'padding-top': showCards ? '1rem' : '0px',
@@ -15,103 +13,143 @@
 
 
         <!-- Datos Correctos -->
-        <div class="stat-card card-teal fade-in pointer d-flex flex-column position-relative overflow-hidden" 
-             [class.active]="currentTabId === 'CORRECTOS'"
-             (click)="onMailboxTabSwitch('CORRECTOS')"
-             style="animation-delay: 0.1s; min-height: 140px;">
+        <div class="stat-card card-teal fade-in pointer d-flex flex-column position-relative overflow-hidden"
+            [class.active]="currentTabId === 'CORRECTOS'" (click)="onMailboxTabSwitch('CORRECTOS')"
+            style="animation-delay: 0.1s; min-height: 140px;">
             <div class="d-flex justify-content-between align-items-start mb-3" style="position: relative; z-index: 2;">
                 <div>
-                    <h3 class="stat-value text-primary-teal mb-0" style="font-size: 1.8rem; font-weight: 700; font-family: 'Roboto', sans-serif; letter-spacing: -0.5px; line-height: 1;">{{ cardCorrectoCount | number }}</h3>
-                    <span class="stat-label text-muted" style="font-size: 0.8rem; font-weight: 500;">Datos Correctos</span>
+                    <h3 class="stat-value text-primary-teal mb-0"
+                        style="font-size: 1.8rem; font-weight: 700; font-family: 'Roboto', sans-serif; letter-spacing: -0.5px; line-height: 1;">
+                        {{ cardCorrectoCount | number }}</h3>
+                    <span class="stat-label text-muted" style="font-size: 0.8rem; font-weight: 500;">Datos
+                        Correctos</span>
                 </div>
-                <div class="icon-circle bg-light-teal" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                <div class="icon-circle bg-light-teal"
+                    style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
                     <i class="fas fa-check-circle text-primary-teal" style="font-size: 1.4rem;"></i>
                 </div>
             </div>
-            
-            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center" style="border-top-color: rgba(0,0,0,0.03) !important; position: relative; z-index: 2;">
-                <div class="d-flex align-items-center" style="background: rgba(89, 140, 137, 0.05); padding: 4px 10px; border-radius: 8px;">
-                    <span class="text-primary-teal mr-2" style="font-size: 0.85rem; font-weight: 600;"><i class="fas fa-arrow-up"></i> {{ pctCorrectos }}%</span>
-                    <span class="text-primary-teal" style="font-size: 0.7rem; font-weight: 500; text-transform: uppercase;">Tendencia</span>
+
+            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center"
+                style="border-top-color: rgba(0,0,0,0.03) !important; position: relative; z-index: 2;">
+                <div class="d-flex align-items-center"
+                    style="background: rgba(89, 140, 137, 0.05); padding: 4px 10px; border-radius: 8px;">
+                    <span class="text-primary-teal mr-2" style="font-size: 0.85rem; font-weight: 600;"><i
+                            class="fas fa-arrow-up"></i> {{ pctCorrectos }}%</span>
+                    <span class="text-primary-teal"
+                        style="font-size: 0.7rem; font-weight: 500; text-transform: uppercase;">Tendencia</span>
                 </div>
-                <div style="width: 8px; height: 8px; border-radius: 50%; background-color: #598c89; box-shadow: 0 0 0 3px rgba(89,140,137,0.15);"></div>
+                <div
+                    style="width: 8px; height: 8px; border-radius: 50%; background-color: #598c89; box-shadow: 0 0 0 3px rgba(89,140,137,0.15);">
+                </div>
             </div>
-            <i class="fas fa-check-circle position-absolute card-watermark" style="font-size: 7rem; color: rgba(89,140,137,0.08); bottom: -1rem; right: -1rem; z-index: 1;"></i>
+            <i class="fas fa-check-circle position-absolute card-watermark"
+                style="font-size: 7rem; color: rgba(89,140,137,0.08); bottom: -1rem; right: -1rem; z-index: 1;"></i>
         </div>
 
 
         <!-- Revisión -->
-        <div class="stat-card card-amber fade-in pointer d-flex flex-column position-relative overflow-hidden" 
-             [class.active]="currentTabId === 'REVISION'"
-             (click)="onMailboxTabSwitch('REVISION')"
-             style="animation-delay: 0.2s; min-height: 140px;">
+        <div class="stat-card card-amber fade-in pointer d-flex flex-column position-relative overflow-hidden"
+            [class.active]="currentTabId === 'REVISION'" (click)="onMailboxTabSwitch('REVISION')"
+            style="animation-delay: 0.2s; min-height: 140px;">
             <div class="d-flex justify-content-between align-items-start mb-3" style="position: relative; z-index: 2;">
                 <div>
-                    <h3 class="stat-value text-amber mb-0" style="font-size: 1.8rem; font-weight: 700; font-family: 'Roboto', sans-serif; letter-spacing: -0.5px; line-height: 1;">{{ cardRevisionCount | number }}</h3>
+                    <h3 class="stat-value text-amber mb-0"
+                        style="font-size: 1.8rem; font-weight: 700; font-family: 'Roboto', sans-serif; letter-spacing: -0.5px; line-height: 1;">
+                        {{ cardRevisionCount | number }}</h3>
                     <span class="stat-label text-muted" style="font-size: 0.8rem; font-weight: 500;">Revisión</span>
                 </div>
-                <div class="icon-circle bg-light-amber" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                <div class="icon-circle bg-light-amber"
+                    style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
                     <i class="fas fa-history text-amber" style="font-size: 1.4rem;"></i>
                 </div>
             </div>
-            
-            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center" style="border-top-color: rgba(0,0,0,0.03) !important; position: relative; z-index: 2;">
-                <div class="d-flex align-items-center" style="background: rgba(245, 158, 11, 0.05); padding: 4px 10px; border-radius: 8px;">
-                    <span class="text-amber mr-2" style="font-size: 0.85rem; font-weight: 600;"><i class="fas fa-arrow-down"></i> {{ pctRevision }}%</span>
-                    <span class="text-amber" style="font-size: 0.7rem; font-weight: 500; text-transform: uppercase;">Tendencia</span>
+
+            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center"
+                style="border-top-color: rgba(0,0,0,0.03) !important; position: relative; z-index: 2;">
+                <div class="d-flex align-items-center"
+                    style="background: rgba(245, 158, 11, 0.05); padding: 4px 10px; border-radius: 8px;">
+                    <span class="text-amber mr-2" style="font-size: 0.85rem; font-weight: 600;"><i
+                            class="fas fa-arrow-down"></i> {{ pctRevision }}%</span>
+                    <span class="text-amber"
+                        style="font-size: 0.7rem; font-weight: 500; text-transform: uppercase;">Tendencia</span>
                 </div>
-                <div style="width: 8px; height: 8px; border-radius: 50%; background-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,0.15);"></div>
+                <div
+                    style="width: 8px; height: 8px; border-radius: 50%; background-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,0.15);">
+                </div>
             </div>
-            <i class="fas fa-history position-absolute card-watermark" style="font-size: 7rem; color: rgba(245,158,11,0.08); bottom: -1rem; right: -1rem; z-index: 1;"></i>
+            <i class="fas fa-history position-absolute card-watermark"
+                style="font-size: 7rem; color: rgba(245,158,11,0.08); bottom: -1rem; right: -1rem; z-index: 1;"></i>
         </div>
 
 
         <!-- Nuevos -->
-        <div class="stat-card card-blue fade-in pointer d-flex flex-column position-relative overflow-hidden" 
-             [class.active]="currentTabId === 'NUEVOS'"
-             (click)="onMailboxTabSwitch('NUEVOS')"
-             style="animation-delay: 0.4s; min-height: 140px;">
+        <div class="stat-card card-blue fade-in pointer d-flex flex-column position-relative overflow-hidden"
+            [class.active]="currentTabId === 'NUEVOS'" (click)="onMailboxTabSwitch('NUEVOS')"
+            style="animation-delay: 0.4s; min-height: 140px;">
             <div class="d-flex justify-content-between align-items-start mb-3" style="position: relative; z-index: 2;">
                 <div>
-                    <h3 class="stat-value text-primary-blue mb-0" style="font-size: 1.8rem; font-weight: 700; font-family: 'Roboto', sans-serif; letter-spacing: -0.5px; line-height: 1;">{{ cardNuevosCount | number }}</h3>
-                    <span class="stat-label text-muted" style="font-size: 0.8rem; font-weight: 500;">Nuevos Registros</span>
+                    <h3 class="stat-value text-primary-blue mb-0"
+                        style="font-size: 1.8rem; font-weight: 700; font-family: 'Roboto', sans-serif; letter-spacing: -0.5px; line-height: 1;">
+                        {{ cardNuevosCount | number }}</h3>
+                    <span class="stat-label text-muted" style="font-size: 0.8rem; font-weight: 500;">Nuevos
+                        Registros</span>
                 </div>
-                <div class="icon-circle bg-light-blue" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                <div class="icon-circle bg-light-blue"
+                    style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
                     <i class="fas fa-file-medical text-primary-blue" style="font-size: 1.4rem;"></i>
                 </div>
             </div>
-            
-            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center" style="border-top-color: rgba(0,0,0,0.03) !important; position: relative; z-index: 2;">
-                <div class="d-flex align-items-center" style="background: rgba(59, 130, 246, 0.05); padding: 4px 10px; border-radius: 8px;">
-                    <span class="text-primary-blue mr-2" style="font-size: 0.85rem; font-weight: 600;"><i class="fas fa-arrow-up"></i> {{ pctNuevos }}%</span>
-                    <span class="text-primary-blue" style="font-size: 0.7rem; font-weight: 500; text-transform: uppercase;">Tendencia</span>
+
+            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center"
+                style="border-top-color: rgba(0,0,0,0.03) !important; position: relative; z-index: 2;">
+                <div class="d-flex align-items-center"
+                    style="background: rgba(59, 130, 246, 0.05); padding: 4px 10px; border-radius: 8px;">
+                    <span class="text-primary-blue mr-2" style="font-size: 0.85rem; font-weight: 600;"><i
+                            class="fas fa-arrow-up"></i> {{ pctNuevos }}%</span>
+                    <span class="text-primary-blue"
+                        style="font-size: 0.7rem; font-weight: 500; text-transform: uppercase;">Tendencia</span>
                 </div>
-                <div style="width: 8px; height: 8px; border-radius: 50%; background-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.15);"></div>
+                <div
+                    style="width: 8px; height: 8px; border-radius: 50%; background-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.15);">
+                </div>
             </div>
-            <i class="fas fa-file-medical position-absolute card-watermark" style="font-size: 7rem; color: rgba(59,130,246,0.08); bottom: -1rem; right: -1rem; z-index: 1;"></i>
+            <i class="fas fa-file-medical position-absolute card-watermark"
+                style="font-size: 7rem; color: rgba(59,130,246,0.08); bottom: -1rem; right: -1rem; z-index: 1;"></i>
         </div>
 
         <!-- Verificar Estatus -->
-        <div class="stat-card card-red fade-in d-flex flex-column position-relative overflow-hidden" 
-             style="animation-delay: 0.3s; min-height: 140px; cursor: default;">
+        <div class="stat-card card-red fade-in d-flex flex-column position-relative overflow-hidden"
+            style="animation-delay: 0.3s; min-height: 140px; cursor: default;">
             <div class="d-flex justify-content-between align-items-start mb-3" style="position: relative; z-index: 2;">
                 <div>
-                    <h3 class="stat-value text-red mb-0" style="font-size: 1.8rem; font-weight: 700; font-family: 'Roboto', sans-serif; letter-spacing: -0.5px; line-height: 1;">{{ cardRechazoCount | number }}</h3>
-                    <span class="stat-label text-muted" style="font-size: 0.8rem; font-weight: 500;">Verificar Estatus</span>
+                    <h3 class="stat-value text-red mb-0"
+                        style="font-size: 1.8rem; font-weight: 700; font-family: 'Roboto', sans-serif; letter-spacing: -0.5px; line-height: 1;">
+                        {{ cardRechazoCount | number }}</h3>
+                    <span class="stat-label text-muted" style="font-size: 0.8rem; font-weight: 500;">Verificar
+                        Estatus</span>
                 </div>
-                <div class="icon-circle bg-light-red" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                <div class="icon-circle bg-light-red"
+                    style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
                     <i class="fas fa-times-circle text-red" style="font-size: 1.4rem;"></i>
                 </div>
             </div>
-            
-            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center" style="border-top-color: rgba(0,0,0,0.03) !important; position: relative; z-index: 2;">
-                <div class="d-flex align-items-center" style="background: rgba(239, 68, 68, 0.05); padding: 4px 10px; border-radius: 8px;">
-                    <span class="text-danger mr-2" style="font-size: 0.85rem; font-weight: 600;"><i class="fas fa-exclamation-triangle"></i></span>
-                    <span class="text-danger" style="font-size: 0.7rem; font-weight: 500; text-transform: uppercase;">Atención</span>
+
+            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center"
+                style="border-top-color: rgba(0,0,0,0.03) !important; position: relative; z-index: 2;">
+                <div class="d-flex align-items-center"
+                    style="background: rgba(239, 68, 68, 0.05); padding: 4px 10px; border-radius: 8px;">
+                    <span class="text-danger mr-2" style="font-size: 0.85rem; font-weight: 600;"><i
+                            class="fas fa-exclamation-triangle"></i></span>
+                    <span class="text-danger"
+                        style="font-size: 0.7rem; font-weight: 500; text-transform: uppercase;">Atención</span>
                 </div>
-                <div style="width: 8px; height: 8px; border-radius: 50%; background-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.15);"></div>
+                <div
+                    style="width: 8px; height: 8px; border-radius: 50%; background-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.15);">
+                </div>
             </div>
-            <i class="fas fa-times-circle position-absolute card-watermark" style="font-size: 7rem; color: rgba(239,68,68,0.08); bottom: -1rem; right: -1rem; z-index: 1;"></i>
+            <i class="fas fa-times-circle position-absolute card-watermark"
+                style="font-size: 7rem; color: rgba(239,68,68,0.08); bottom: -1rem; right: -1rem; z-index: 1;"></i>
         </div>
     </div>
 
@@ -119,69 +157,95 @@
     <app-mailbox-layout #mailboxLayout [tabs]="workflowTabs" [currentTabId]="currentTabId"
         [isLoadingTabs]="isLoadingData" [showToolbar]="true" [allSelected]="allSelected"
         [searchPlaceholder]="'Buscar por ID o nómina...'" (search)="onMailboxSearch($event)"
-        (tabSwitch)="onMailboxTabSwitch($event)" (refresh)="onMailboxRefresh()" (selectAll)="onMailboxSelectAll($event)">
+        (tabSwitch)="onMailboxTabSwitch($event)" (refresh)="onMailboxRefresh()"
+        (selectAll)="onMailboxSelectAll($event)">
 
-    <ng-container toolbar-actions>
-        <button class="btn btn-pastel-icon-circle mr-2 fade-in tooltip-action btn-nuevo-pastel"
-            (click)="nuevoFideicomitente()" ngbTooltip="Nueva Nómina">
-            <i class="fas fa-paperclip"></i>
-        </button>
-        <button class="btn btn-pastel-icon-circle mr-2 fade-in tooltip-action btn-edit-homologacion"
-            (click)="abrirModalHomologacion()" ngbTooltip="Homologación de Grados">
-            <i class="fas fa-pencil-alt"></i>
-        </button>
-        <button class="btn btn-pastel-icon-circle mr-2 fade-in tooltip-action btn-edit-homologacion"
-            (click)="mostrarEstadisticas()" ngbTooltip="Ver Estadísticas">
-            <i class="fas fa-chart-pie"></i>
-        </button>
-        
-    </ng-container>
+        <ng-container toolbar-actions>
+            <button class="btn btn-pastel-icon-circle mr-2 fade-in tooltip-action btn-nuevo-pastel"
+                (click)="nuevoFideicomitente()" ngbTooltip="Nueva Nómina">
+                <i class="fas fa-paperclip"></i>
+            </button>
+            <button class="btn btn-pastel-icon-circle mr-2 fade-in tooltip-action btn-edit-homologacion"
+                (click)="abrirModalHomologacion()" ngbTooltip="Homologación de Grados">
+                <i class="fas fa-pencil-alt"></i>
+            </button>
+            <button class="btn btn-pastel-icon-circle mr-2 fade-in tooltip-action btn-edit-homologacion"
+                (click)="mostrarEstadisticas()" ngbTooltip="Ver Estadísticas">
+                <i class="fas fa-chart-pie"></i>
+            </button>
 
-    <!-- FILTROS INYECTADOS -->
-    <ng-container mailbox-filters>
-        <div class="modern-form-group">
-            <label>Rango de Registro</label>
-            <div class="row align-items-center">
-                <div class="col-6 pr-2">
-                    <app-pastel-datepicker iconClass="fas fa-calendar-alt"></app-pastel-datepicker>
-                </div>
-                <div class="col-6 pl-2">
-                    <app-pastel-datepicker iconClass="fas fa-calendar-check"></app-pastel-datepicker>
+        </ng-container>
+
+        <!-- FILTROS INYECTADOS -->
+        <ng-container mailbox-filters>
+            <div class="modern-form-group">
+                <label>Rango de Registro</label>
+                <div class="row align-items-center">
+                    <div class="col-6 pr-2">
+                        <app-pastel-datepicker iconClass="fas fa-calendar-alt"></app-pastel-datepicker>
+                    </div>
+                    <div class="col-6 pl-2">
+                        <app-pastel-datepicker iconClass="fas fa-calendar-check"></app-pastel-datepicker>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="modern-form-group mb-1">
-            <label>Componente Militar</label>
-            <div class="input-group">
-                <div class="input-group-prepend"><span class="input-group-text"><i
-                            class="fas fa-shield-alt text-verde-titulos"></i></span></div>
-                <select class="form-control" style="font-size: 0.85rem;">
-                    <option value="ejb">Ejército Bolivariano</option>
-                </select>
+            <div class="modern-form-group mb-1">
+                <label>Componente Militar</label>
+                <div class="input-group">
+                    <div class="input-group-prepend"><span class="input-group-text"><i
+                                class="fas fa-shield-alt text-verde-titulos"></i></span></div>
+                    <select class="form-control" style="font-size: 0.85rem;">
+                        <option value="ejb">Ejército Bolivariano</option>
+                    </select>
+                </div>
             </div>
-        </div>
 
-        <div class="d-flex align-items-center justify-content-end mt-4 pt-2" style="border-top: 1px solid #f1f5f9;">
-            <button class="btn btn-light shadow-sm font-weight-bold px-4 mr-2"
-                style="border-radius: 8px; font-size: 0.85rem; padding: 0.5rem; color: #64748b;"
-                (click)="mailboxLayout.filterDropdown.close()">
-                Cancelar
-            </button>
-            <button class="btn font-weight-bold shadow-sm transition-all px-4"
-                style="background-color: #598c89; color: white; border-radius: 8px; font-size: 0.85rem; padding: 0.5rem;"
-                (click)="mailboxLayout.filterDropdown.close()">Aplicar Filtros
-            </button>
-        </div>
-    </ng-container>
+            <div class="d-flex align-items-center justify-content-end mt-4 pt-2" style="border-top: 1px solid #f1f5f9;">
+                <button class="btn btn-light shadow-sm font-weight-bold px-4 mr-2"
+                    style="border-radius: 8px; font-size: 0.85rem; padding: 0.5rem; color: #64748b;"
+                    (click)="mailboxLayout.filterDropdown.close()">
+                    Cancelar
+                </button>
+                <button class="btn font-weight-bold shadow-sm transition-all px-4"
+                    style="background-color: #598c89; color: white; border-radius: 8px; font-size: 0.85rem; padding: 0.5rem;"
+                    (click)="mailboxLayout.filterDropdown.close()">Aplicar Filtros
+                </button>
+            </div>
+        </ng-container>
 
-    <!-- BODY MAILBOX -->
-    <ng-container mailbox-body>
-        <app-dynamic-table [config]="pendingTableConfig" [data]="pendingTableData"
-            (actionClicked)="onPendingTableAction($event)">
-        </app-dynamic-table>
-    </ng-container>
-</app-mailbox-layout>
+        <!-- BODY MAILBOX -->
+        <ng-container mailbox-body>
+            <!-- Banner de Notificación de Cierre de Auditoría (Tab Revisión) -->
+            <div *ngIf="currentTabId === 'REVISION' && ultimoLoteNotificado"
+                 class="notificacion-auditoria-banner mx-3 mt-3 mb-2 fade-in"
+                 [class.is-unread]="!ultimoLoteNotificado.leido">
+                <div class="notif-icon-box">
+                    <i class="fas" [ngClass]="ultimoLoteNotificado.leido ? 'fa-check-circle' : 'fa-bell'"></i>
+                </div>
+                <div class="notif-body">
+                    <div class="d-flex align-items-center flex-wrap">
+                        <strong class="notif-title mr-2">
+                            {{ ultimoLoteNotificado.leido ? 'Auditoría recibida por el componente' : 'Nueva auditoría finalizada por Prestaciones' }}
+                        </strong>
+                        <span class="notif-lote-chip">{{ ultimoLoteNotificado.loteId }}</span>
+                    </div>
+                    <div class="notif-obs" *ngIf="ultimoLoteNotificado.observacion">
+                        <strong>Observación:</strong> {{ ultimoLoteNotificado.observacion }}
+                    </div>
+                    <div class="notif-meta">
+                        <span><i class="fas fa-user mr-1"></i> {{ ultimoLoteNotificado.auditor }}</span>
+                        <span><i class="fas fa-clock mr-1"></i> {{ ultimoLoteNotificado.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
+                        <span><i class="fas fa-exclamation-circle mr-1"></i> {{ ultimoLoteNotificado.total }} inconsistencia(s)</span>
+                    </div>
+                </div>
+            </div>
+
+            <app-dynamic-table [config]="pendingTableConfig" [data]="pendingTableData"
+                (actionClicked)="onPendingTableAction($event)" (rowClicked)="onPendingTableRowClick($event)">
+            </app-dynamic-table>
+        </ng-container>
+    </app-mailbox-layout>
 </div>
 
 <!-- MODAL: CSV -->
@@ -314,14 +378,17 @@
                             <div class="input-group">
                                 <div class="input-group-prepend"><span class="input-group-text"><i
                                             class="fas fa-shield-alt"></i></span></div>
-                                <input type="text" readonly="true" class="form-control bg-light text-dark font-weight-700" [value]="getNombreComponenteCompleto()">
+                                <input type="text" readonly="true"
+                                    class="form-control bg-light text-dark font-weight-700"
+                                    [value]="getNombreComponenteCompleto()">
                             </div>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="modern-form-group">
                             <label>Fecha de Registro</label>
-                            <app-pastel-datepicker iconClass="fas fa-calendar-alt" [(ngModel)]="fechaRegistro" container="null"></app-pastel-datepicker>
+                            <app-pastel-datepicker iconClass="fas fa-calendar-alt" [(ngModel)]="fechaRegistro"
+                                container="null"></app-pastel-datepicker>
                         </div>
                     </div>
                 </div>
@@ -333,7 +400,9 @@
                             <div class="input-group">
                                 <div class="input-group-prepend"><span class="input-group-text"><i
                                             class="fas fa-list-ul"></i></span></div>
-                                <input type="text" readonly="true" class="form-control bg-light text-dark font-weight-700" [value]="tipoNominaSeleccionado || 'PERSONAL MILITAR ACTIVO'">
+                                <input type="text" readonly="true"
+                                    class="form-control bg-light text-dark font-weight-700"
+                                    [value]="tipoNominaSeleccionado || 'PERSONAL MILITAR ACTIVO'">
                             </div>
                         </div>
                     </div>
@@ -355,40 +424,55 @@
                                 style="width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(89, 140, 137, 0.1); border: 1px solid rgba(89, 140, 137, 0.2);">
                                 <i class="fas fa-cloud-upload-alt" style="font-size: 1.5rem; color: #598c89;"></i>
                             </div>
-                            <span class="font-weight-bold text-dark mb-1" style="font-size: 0.95rem;">Seleccionar archivo CSV de nómina</span>
+                            <span class="font-weight-bold text-dark mb-1" style="font-size: 0.95rem;">Seleccionar
+                                archivo CSV de nómina</span>
                             <span class="text-muted" style="font-size: 0.75rem;">Máximo 10MB</span>
                         </ng-container>
 
                         <ng-container *ngIf="cargandoArchivos">
                             <div class="spinner-border text-primary-teal mb-3" role="status"
                                 style="width: 2rem; height: 2rem; color: #598c89; border-width: 3px;"></div>
-                            <span class="font-weight-bold text-primary-teal mb-2" style="font-size: 0.85rem;">Validando Estructura...</span>
+                            <span class="font-weight-bold text-primary-teal mb-2" style="font-size: 0.85rem;">Validando
+                                Estructura...</span>
 
                             <div class="w-75 mb-1">
                                 <div class="progress shadow-sm"
                                     style="height: 5px; border-radius: 10px; background-color: rgba(89, 140, 137, 0.1);">
-                                    <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
-                                        [style.width.%]="progresoCarga" style="background-color: #598c89;"></div>
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                        role="progressbar" [style.width.%]="progresoCarga"
+                                        style="background-color: #598c89;"></div>
                                 </div>
                             </div>
-                            <small class="text-muted font-weight-bold" style="font-size: 0.7rem;">{{ progresoCarga }}%</small>
+                            <small class="text-muted font-weight-bold" style="font-size: 0.7rem;">{{ progresoCarga
+                                }}%</small>
                         </ng-container>
                     </div>
                 </div>
 
                 <!-- Fila 2: Guía de Columnas / Requisitos -->
                 <div class="text-center px-2">
-                    <span class="text-muted font-weight-500 d-block mb-2" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px;">Columnas Requeridas en Cabecera</span>
+                    <span class="text-muted font-weight-500 d-block mb-2"
+                        style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px;">Columnas Requeridas
+                        en Cabecera</span>
                     <div class="d-flex flex-wrap justify-content-center" style="gap: 8px;">
-                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i class="fas fa-id-card mr-1" style="color: #598c89;"></i>cedula</span>
-                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i class="fas fa-medal mr-1" style="color: #598c89;"></i>grado</span>
-                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i class="fas fa-users mr-1" style="color: #598c89;"></i>n_hijos</span>
-                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i class="fas fa-calendar-alt mr-1" style="color: #598c89;"></i>fecha_ingreso</span>
-                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i class="fas fa-chevron-circle-up mr-1" style="color: #598c89;"></i>f_ult_ascenso</span>
-                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i class="fas fa-user-graduate mr-1" style="color: #598c89;"></i>st_profesion</span>
-                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i class="fas fa-calendar mr-1" style="color: #598c89;"></i>anio_reconocido</span>
-                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i class="fas fa-calendar mr-1" style="color: #598c89;"></i>mes_reconocido</span>
-                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i class="fas fa-calendar mr-1" style="color: #598c89;"></i>dia_reconocido</span>
+                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i
+                                class="fas fa-id-card mr-1" style="color: #598c89;"></i>cedula</span>
+                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i
+                                class="fas fa-medal mr-1" style="color: #598c89;"></i>grado</span>
+                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i
+                                class="fas fa-users mr-1" style="color: #598c89;"></i>n_hijos</span>
+                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i
+                                class="fas fa-calendar-alt mr-1" style="color: #598c89;"></i>fecha_ingreso</span>
+                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i
+                                class="fas fa-chevron-circle-up mr-1" style="color: #598c89;"></i>f_ult_ascenso</span>
+                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i
+                                class="fas fa-user-graduate mr-1" style="color: #598c89;"></i>st_profesion</span>
+                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i
+                                class="fas fa-calendar mr-1" style="color: #598c89;"></i>anio_reconocido</span>
+                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i
+                                class="fas fa-calendar mr-1" style="color: #598c89;"></i>mes_reconocido</span>
+                        <span class="badge badge-light border text-muted px-2 py-1" style="font-size: 0.7rem;"><i
+                                class="fas fa-calendar mr-1" style="color: #598c89;"></i>dia_reconocido</span>
                     </div>
                 </div>
             </div>
@@ -401,7 +485,8 @@
                         <i class="fas fa-check-double"></i>
                     </div>
                     <h5 class="font-weight-bold text-dark mb-1" style="font-size: 1.1rem;">Verificación Exitosa</h5>
-                    <p class="text-muted mx-auto mb-3" style="font-size: 0.85rem; max-width: 380px;">El sistema está listo
+                    <p class="text-muted mx-auto mb-3" style="font-size: 0.85rem; max-width: 380px;">El sistema está
+                        listo
                         para importar los datos.
                     </p>
                 </ng-container>
@@ -411,31 +496,44 @@
                         style="width: 64px; height: 64px; font-size: 1.8rem; background: rgba(217, 92, 92, 0.1); color: #d95c5c; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
                         <i class="fas fa-exclamation-triangle"></i>
                     </div>
-                    <h5 class="font-weight-bold text-dark mb-4" style="font-size: 1.1rem;">Verificación con Observaciones</h5>
+                    <h5 class="font-weight-bold text-dark mb-4" style="font-size: 1.1rem;">Verificación con
+                        Observaciones</h5>
                 </ng-container>
 
                 <!-- RESUMEN DE CARGA (TABLA MINIMALISTA) -->
                 <div class="mb-4 text-center">
                     <div class="d-inline-flex align-items-center mb-3">
-                        <span class="badge badge-pill bg-light text-muted border border-secondary shadow-sm font-weight-bold px-3 py-1" style="font-size: 0.8rem;">
-                            <i class="fas fa-file-csv text-success mr-1"></i> {{ fileToUpload?.name }}
+                        <span
+                            class="badge badge-pill bg-light text-muted border border-secondary shadow-sm font-weight-bold px-3 py-1"
+                            style="font-size: 0.8rem;">
+                            <i class="fas fa-file-excel text-success mr-1"></i> {{ fileToUpload?.name }}
                         </span>
                     </div>
 
-                    <div class="table-responsive border rounded-lg overflow-hidden mx-auto" style="max-width: 480px; border-color: #e2e8f0 !important; box-shadow: 0 4px 6px rgba(0,0,0,0.02);">
-                        <table class="table table-bordered mb-0 text-center" style="font-size: 0.85rem; border-collapse: collapse; background: #ffffff;">
-                            <thead class="bg-light text-muted" style="font-size: 0.72rem; letter-spacing: 0.5px; text-transform: uppercase;">
+                    <div class="table-responsive border rounded-lg overflow-hidden mx-auto"
+                        style="max-width: 480px; border-color: #e2e8f0 !important; box-shadow: 0 4px 6px rgba(0,0,0,0.02);">
+                        <table class="table table-bordered mb-0 text-center"
+                            style="font-size: 0.85rem; border-collapse: collapse; background: #ffffff;">
+                            <thead class="bg-light text-muted"
+                                style="font-size: 0.72rem; letter-spacing: 0.5px; text-transform: uppercase;">
                                 <tr>
-                                    <th class="py-2.5 font-weight-bold border-bottom-0" style="color: #64748b; background: rgba(248, 250, 252, 0.8);">PROCESADO</th>
-                                    <th class="py-2.5 font-weight-bold border-bottom-0" style="color: #27ae60; background: rgba(248, 250, 252, 0.8);">CORRECTOS</th>
-                                    <th class="py-2.5 font-weight-bold border-bottom-0" style="color: #d95c5c; background: rgba(248, 250, 252, 0.8);">ERRORES</th>
+                                    <th class="py-2.5 font-weight-bold border-bottom-0"
+                                        style="color: #64748b; background: rgba(248, 250, 252, 0.8);">PROCESADO</th>
+                                    <th class="py-2.5 font-weight-bold border-bottom-0"
+                                        style="color: #27ae60; background: rgba(248, 250, 252, 0.8);">CORRECTOS</th>
+                                    <th class="py-2.5 font-weight-bold border-bottom-0"
+                                        style="color: #d95c5c; background: rgba(248, 250, 252, 0.8);">ERRORES</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td class="py-3 font-weight-800 text-dark" style="font-size: 1.15rem; background: #ffffff;">{{ totalRegistros }}</td>
-                                    <td class="py-3 font-weight-800 text-success" style="font-size: 1.15rem; background: #ffffff;">{{ totalRegistrosCorrectos }}</td>
-                                    <td class="py-3 font-weight-800 text-danger" style="font-size: 1.15rem; background: #ffffff;">{{ totalErroresFechas }}</td>
+                                    <td class="py-3 font-weight-800 text-dark"
+                                        style="font-size: 1.15rem; background: #ffffff;">{{ totalRegistros }}</td>
+                                    <td class="py-3 font-weight-800 text-success"
+                                        style="font-size: 1.15rem; background: #ffffff;">{{ totalRegistrosCorrectos }}
+                                    </td>
+                                    <td class="py-3 font-weight-800 text-danger"
+                                        style="font-size: 1.15rem; background: #ffffff;">{{ totalErroresFechas }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -445,24 +543,31 @@
                 <!-- SECCIÓN DE DETALLE Y VISTA PREVIA -->
                 <div *ngIf="totalRegistros > 0" class="mb-3 text-left">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="font-weight-bold text-dark" 
-                              (click)="mostrarDetalles = !mostrarDetalles" 
-                              style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; user-select: none;">
+                        <span class="font-weight-bold text-dark" (click)="mostrarDetalles = !mostrarDetalles"
+                            style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; user-select: none;">
                             Detalles
-                            <i class="fas" [ngClass]="mostrarDetalles ? 'fa-chevron-up' : 'fa-chevron-down'" style="margin-left: 6px; font-size: 0.75rem; color: #64748b;"></i>
+                            <i class="fas" [ngClass]="mostrarDetalles ? 'fa-chevron-up' : 'fa-chevron-down'"
+                                style="margin-left: 6px; font-size: 0.75rem; color: #64748b;"></i>
                         </span>
                         <div class="d-flex align-items-center">
-                            <button type="button" *ngIf="totalRegistrosCorrectos > 0" class="btn btn-sm py-1 px-3 d-flex align-items-center shadow-none mr-2" (click)="descargarCorrectosCSV()" style="font-size: 0.75rem; border-radius: 8px; border: 1px solid #598c89; color: #598c89; background: rgba(89, 140, 137, 0.05);">
+                            <button type="button" *ngIf="totalRegistrosCorrectos > 0"
+                                class="btn btn-sm py-1 px-3 d-flex align-items-center shadow-none mr-2"
+                                (click)="descargarCorrectosCSV()"
+                                style="font-size: 0.75rem; border-radius: 8px; border: 1px solid #598c89; color: #598c89; background: rgba(89, 140, 137, 0.05);">
                                 <i class="fas fa-check-circle mr-2"></i> Descargar SSS001-OK.csv
                             </button>
-                            <button type="button" *ngIf="totalErroresFechas > 0" class="btn btn-sm btn-csv-emerald py-1 px-3 d-flex align-items-center shadow-none" (click)="descargarErroresCSV()" style="font-size: 0.75rem; border-radius: 8px;">
+                            <button type="button" *ngIf="totalErroresFechas > 0"
+                                class="btn btn-sm btn-csv-emerald py-1 px-3 d-flex align-items-center shadow-none"
+                                (click)="descargarErroresCSV()" style="font-size: 0.75rem; border-radius: 8px;">
                                 <i class="fas fa-file-excel mr-2"></i> Descargar SSS001-ERR.csv
                             </button>
                         </div>
                     </div>
-                    <div *ngIf="mostrarDetalles" class="border rounded-lg bg-white overflow-hidden" style="max-height: 150px; overflow-y: auto; border-color: #e2e8f0 !important;">
+                    <div *ngIf="mostrarDetalles" class="border rounded-lg bg-white overflow-hidden"
+                        style="max-height: 150px; overflow-y: auto; border-color: #e2e8f0 !important;">
                         <!-- Si hay errores, mostrar la tabla de errores -->
-                        <table *ngIf="totalErroresFechas > 0" class="table table-sm table-striped mb-0 text-left" style="font-size: 0.75rem;">
+                        <table *ngIf="totalErroresFechas > 0" class="table table-sm table-striped mb-0 text-left"
+                            style="font-size: 0.75rem;">
                             <thead class="bg-light text-muted" style="position: sticky; top: 0; z-index: 1;">
                                 <tr>
                                     <th class="border-0 px-3 py-2">Línea</th>
@@ -476,31 +581,40 @@
                                     <td class="px-3 py-2 font-weight-bold text-muted">{{ err.linea }}</td>
                                     <td class="px-3 py-2">{{ err.cedula }}</td>
                                     <td class="px-3 py-2 text-danger font-weight-bold">{{ err.columna }}</td>
-                                    <td class="px-3 py-2"><code class="text-dark bg-light px-1 py-0.5 rounded">{{ err.valor }}</code></td>
+                                    <td class="px-3 py-2"><code
+                                            class="text-dark bg-light px-1 py-0.5 rounded">{{ err.valor }}</code></td>
                                 </tr>
                             </tbody>
                         </table>
 
                         <!-- Si no hay errores, mostrar una vista previa de las líneas procesadas correctamente -->
-                        <table *ngIf="totalErroresFechas === 0 && lineasCorrectasPrevia.length > 0" class="table table-sm table-striped mb-0 text-left" style="font-size: 0.75rem;">
+                        <table *ngIf="totalErroresFechas === 0 && lineasCorrectasPrevia.length > 0"
+                            class="table table-sm table-striped mb-0 text-left" style="font-size: 0.75rem;">
                             <thead class="bg-light text-muted" style="position: sticky; top: 0; z-index: 1;">
                                 <tr>
-                                    <th class="border-0 px-3 py-2" style="width: 80px; background: rgba(248, 250, 252, 0.9);">Línea</th>
-                                    <th *ngFor="let col of columnasPrevia" class="border-0 px-3 py-2 text-uppercase font-weight-bold" style="font-size: 0.7rem; background: rgba(248, 250, 252, 0.9);">{{ col }}</th>
+                                    <th class="border-0 px-3 py-2"
+                                        style="width: 80px; background: rgba(248, 250, 252, 0.9);">Línea</th>
+                                    <th *ngFor="let col of columnasPrevia"
+                                        class="border-0 px-3 py-2 text-uppercase font-weight-bold"
+                                        style="font-size: 0.7rem; background: rgba(248, 250, 252, 0.9);">{{ col }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr *ngFor="let row of lineasCorrectasPrevia; let idx = index">
                                     <td class="px-3 py-2 font-weight-bold text-muted">{{ idx + 2 }}</td>
                                     <td *ngFor="let cell of row" class="px-3 py-2">
-                                        <span [class.text-success]="isDateValue(cell)" [class.font-weight-bold]="isDateValue(cell)">
+                                        <span [class.text-success]="isDateValue(cell)"
+                                            [class.font-weight-bold]="isDateValue(cell)">
                                             {{ cell }}
                                         </span>
                                     </td>
                                 </tr>
                                 <tr *ngIf="lineasCorrectas.length > 10">
-                                    <td [attr.colspan]="columnasPrevia.length + 1" class="px-3 py-2 text-center text-muted font-italic" style="background: #ffffff;">
-                                        ...mostrando las primeras 10 líneas. Descargue el archivo para ver todas las transformaciones.
+                                    <td [attr.colspan]="columnasPrevia.length + 1"
+                                        class="px-3 py-2 text-center text-muted font-italic"
+                                        style="background: #ffffff;">
+                                        ...mostrando las primeras 10 líneas. Descargue el archivo para ver todas las
+                                        transformaciones.
                                     </td>
                                 </tr>
                             </tbody>
@@ -526,17 +640,20 @@
                         (click)="siguientePaso()">
                         Siguiente <i class="fas fa-chevron-right ml-2"></i>
                     </button>
-                    
-                    <button type="button" class="btn btn-header-action teal shadow-none px-5" *ngIf="pasoActual === 3 && !cargandoArchivos"
-                        (click)="procesarFinal()">
+
+                    <button type="button" class="btn btn-header-action teal shadow-none px-5"
+                        *ngIf="pasoActual === 3 && !cargandoArchivos" (click)="procesarFinal()">
                         <i class="fas fa-save mr-2"></i> Enviar nomina
                     </button>
 
-                    <div *ngIf="pasoActual === 3 && cargandoArchivos" class="d-flex flex-column align-items-end justify-content-center h-100" style="min-width: 220px;">
+                    <div *ngIf="pasoActual === 3 && cargandoArchivos"
+                        class="d-flex flex-column align-items-end justify-content-center h-100"
+                        style="min-width: 220px;">
                         <span class="font-weight-bold mb-2" style="font-size: 0.8rem; color: #598c89;">
                             <i class="fas fa-spinner fa-spin mr-2"></i>{{ estadoSubida || 'Comprimiendo...' }}
                         </span>
-                        <div class="w-100 progress shadow-sm" style="height: 8px; border-radius: 10px; background-color: rgba(89, 140, 137, 0.1);">
+                        <div class="w-100 progress shadow-sm"
+                            style="height: 8px; border-radius: 10px; background-color: rgba(89, 140, 137, 0.1);">
                             <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
                                 [style.width.%]="progresoSubida" style="background-color: #598c89;"></div>
                         </div>
@@ -550,7 +667,7 @@
 <!-- MODAL: HOMOLOGACIÓN DE GRADOS -->
 <ng-template #modalHomologacion let-modal>
     <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden; background: #ffffff;">
-        
+
         <!-- Header Minimalista -->
         <div class="modal-header-minimal d-flex align-items-center justify-content-between p-4">
             <div class="d-flex align-items-center">
@@ -561,7 +678,8 @@
                 <div class="modal-title-box">
                     <h5 class="m-0 font-weight-bold" style="color: #1e293b;">Homologación de Grados</h5>
                     <small class="text-uppercase font-weight-bold"
-                        style="letter-spacing: 0.5px; font-size: 0.7rem; color: #6366f1;">Mapeo y Equivalencia de Grados FANB</small>
+                        style="letter-spacing: 0.5px; font-size: 0.7rem; color: #6366f1;">Mapeo y Equivalencia de Grados
+                        FANB</small>
                 </div>
             </div>
             <button type="button" class="close text-dark" (click)="modal.dismiss()"
@@ -572,29 +690,34 @@
 
         <div class="modal-body p-0">
             <div class="row no-gutters homologacion-container">
-                
+
                 <!-- Columna Izquierda: Formulario de Registro/Edición -->
                 <div class="col-md-4 homologacion-sidebar">
-                    <h6 class="font-weight-800 text-dark mb-4 pb-2" style="border-bottom: 2px solid #e2e8f0; letter-spacing: 0.5px;">
+                    <h6 class="font-weight-800 text-dark mb-4 pb-2"
+                        style="border-bottom: 2px solid #e2e8f0; letter-spacing: 0.5px;">
                         <i class="fas fa-file-signature mr-2 text-primary-teal"></i>
                         {{ editandoHomologacion ? 'EDITAR HOMOLOGACIÓN' : 'REGISTRAR GRADO' }}
                     </h6>
                     <!-- Campo: Componente Militar -->
                     <div class="modern-form-group mb-3">
-                        <label class="font-weight-700 text-secondary" style="font-size: 0.75rem;"><span style="color: #598c89;">COMPONENTE</span> MILITAR</label>
+                        <label class="font-weight-700 text-secondary" style="font-size: 0.75rem;"><span
+                                style="color: #598c89;">COMPONENTE</span> MILITAR</label>
                         <div class="input-group">
-                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-shield-alt"></i></span></div>
-                            <input type="text" readonly="true"
-                            class="form-control bg-light text-dark font-weight-700" [value]="getNombreComponenteCompleto()">
+                            <div class="input-group-prepend"><span class="input-group-text"><i
+                                        class="fas fa-shield-alt"></i></span></div>
+                            <input type="text" readonly="true" class="form-control bg-light text-dark font-weight-700"
+                                [value]="getNombreComponenteCompleto()">
                         </div>
                     </div>
                     <!-- Campo: Descripción -->
                     <div class="modern-form-group mb-3">
-                        <label class="font-weight-700 text-secondary" style="font-size: 0.75rem;">DESCRIPCIÓN DEL GRADO</label>
+                        <label class="font-weight-700 text-secondary" style="font-size: 0.75rem;">DESCRIPCIÓN DEL
+                            GRADO</label>
                         <div class="input-group">
-                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-medal"></i></span></div>
-                            <input type="text" readonly="true"
-                            class="form-control bg-light text-dark font-weight-600" placeholder="Ej. General de División" [(ngModel)]="homologacionForm.descripcion">
+                            <div class="input-group-prepend"><span class="input-group-text"><i
+                                        class="fas fa-medal"></i></span></div>
+                            <input type="text" readonly="true" class="form-control bg-light text-dark font-weight-600"
+                                placeholder="Ej. General de División" [(ngModel)]="homologacionForm.descripcion">
                         </div>
                     </div>
 
@@ -602,29 +725,36 @@
                     <div class="modern-form-group mb-3">
                         <label class="font-weight-700 text-secondary" style="font-size: 0.75rem;">ABREVIATURA</label>
                         <div class="input-group">
-                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-font"></i></span></div>
-                            <input type="text" readonly="true"
-                            class="form-control bg-light text-dark font-weight-600" placeholder="Ej. G/D" [(ngModel)]="homologacionForm.abreviatura">
+                            <div class="input-group-prepend"><span class="input-group-text"><i
+                                        class="fas fa-font"></i></span></div>
+                            <input type="text" readonly="true" class="form-control bg-light text-dark font-weight-600"
+                                placeholder="Ej. G/D" [(ngModel)]="homologacionForm.abreviatura">
                         </div>
                     </div>
 
-      
+
 
                     <!-- Campo: Cod. Componente -->
                     <div class="modern-form-group mb-4">
-                        <label class="font-weight-700 text-secondary" style="font-size: 0.75rem;">CÓDIGO DE GRADO COMPONENTE (COD. COMP)</label>
+                        <label class="font-weight-700 text-secondary" style="font-size: 0.75rem;">CÓDIGO DE GRADO
+                            COMPONENTE (COD. COMP)</label>
                         <div class="input-group">
-                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-code"></i></span></div>
-                            <input type="text" class="form-control" placeholder="Ej. CODIGO: 10" [(ngModel)]="homologacionForm.codComponente">
+                            <div class="input-group-prepend"><span class="input-group-text"><i
+                                        class="fas fa-code"></i></span></div>
+                            <input type="text" class="form-control" placeholder="Ej. CODIGO: 10"
+                                [(ngModel)]="homologacionForm.codComponente">
                         </div>
                     </div>
 
                     <!-- Acciones del Formulario -->
                     <div class="d-flex align-items-center justify-content-between pt-2">
-                        <button type="button" class="btn btn-header-action gray w-100 mr-2 py-2" (click)="cancelarEdicionHomologacion()" style="font-size: 0.8rem; border-radius: 8px;">
+                        <button type="button" class="btn btn-header-action gray w-100 mr-2 py-2"
+                            (click)="cancelarEdicionHomologacion()" style="font-size: 0.8rem; border-radius: 8px;">
                             <i class="fas fa-undo mr-1"></i> Limpiar
                         </button>
-                        <button type="button" class="btn btn-header-action teal w-100 py-2" (click)="guardarHomologacion()" style="font-size: 0.8rem; border-radius: 8px; background-color: #598c89; color: white;">
+                        <button type="button" class="btn btn-header-action teal w-100 py-2"
+                            (click)="guardarHomologacion()"
+                            style="font-size: 0.8rem; border-radius: 8px; background-color: #598c89; color: white;">
                             <i class="fas fa-check mr-1"></i> Guardar
                         </button>
                     </div>
@@ -632,13 +762,15 @@
 
                 <!-- Columna Derecha: Listado -->
                 <div class="col-md-8 homologacion-content">
-                    <h6 class="font-weight-800 text-dark mb-4 pb-2" style="border-bottom: 2px solid #e2e8f0; letter-spacing: 0.5px;">
+                    <h6 class="font-weight-800 text-dark mb-4 pb-2"
+                        style="border-bottom: 2px solid #e2e8f0; letter-spacing: 0.5px;">
                         <i class="fas fa-list mr-2 text-primary-teal"></i>
                         GRADOS HOMOLOGADOS REGISTRADOS
                     </h6>
 
                     <!-- Tabla de Homologaciones -->
-                    <div class="table-responsive rounded border" style="max-height: 440px; overflow-y: auto; border-color: #e2e8f0 !important;">
+                    <div class="table-responsive rounded border"
+                        style="max-height: 440px; overflow-y: auto; border-color: #e2e8f0 !important;">
                         <table class="table table-striped table-hover table-homologacion mb-0">
                             <thead>
                                 <tr>
@@ -650,7 +782,8 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr *ngFor="let item of filteredHomologaciones" [class.table-primary]="item.id === homologacionForm.id">
+                                <tr *ngFor="let item of filteredHomologaciones"
+                                    [class.table-primary]="item.id === homologacionForm.id">
                                     <td class="px-3 font-weight-600">{{ item.descripcion }}</td>
                                     <td class="px-3 text-center font-weight-700 text-dark">{{ item.abreviatura }}</td>
                                     <td class="px-3 text-center">
@@ -660,14 +793,17 @@
                                         {{ item.codComponente || item.cod_componente }}
                                     </td>
                                     <td class="px-3 text-center">
-                                        <button class="btn btn-circular shadow-none p-1 mr-1" (click)="editarHomologacion(item)" ngbTooltip="Editar Grado" style="width: 28px; height: 28px; border-radius: 50%; font-size: 0.75rem; border: none; background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
+                                        <button class="btn btn-circular shadow-none p-1 mr-1"
+                                            (click)="editarHomologacion(item)" ngbTooltip="Editar Grado"
+                                            style="width: 28px; height: 28px; border-radius: 50%; font-size: 0.75rem; border: none; background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
                                             <i class="fas fa-pencil-alt"></i>
                                         </button>
                                     </td>
                                 </tr>
                                 <tr *ngIf="filteredHomologaciones.length === 0">
                                     <td colspan="5" class="text-center py-5 text-muted">
-                                        <i class="fas fa-folder-open d-block mb-2" style="font-size: 2rem; color: #cbd5e1;"></i>
+                                        <i class="fas fa-folder-open d-block mb-2"
+                                            style="font-size: 2rem; color: #cbd5e1;"></i>
                                         No se encontraron registros de homologación.
                                     </td>
                                 </tr>
@@ -675,13 +811,15 @@
                         </table>
                     </div>
                 </div>
-                
+
             </div>
         </div>
 
         <!-- Footer Minimalista -->
-        <div class="modal-footer-minimal d-flex justify-content-end align-items-center p-3" style="border-top: 1px solid rgba(0,0,0,0.04);">
-            <button type="button" class="btn btn-header-action gray shadow-none py-2" (click)="modal.dismiss()" style="border-radius: 8px;">
+        <div class="modal-footer-minimal d-flex justify-content-end align-items-center p-3"
+            style="border-top: 1px solid rgba(0,0,0,0.04);">
+            <button type="button" class="btn btn-header-action gray shadow-none py-2" (click)="modal.dismiss()"
+                style="border-radius: 8px;">
                 Cerrar Ventana
             </button>
         </div>
@@ -692,59 +830,74 @@
 <ng-template #modalEstadisticas let-modal>
     <div class="modal-pastel fade-in">
         <div class="modal-header-minimal p-4 border-bottom-0">
-            <h4 class="mb-0 text-dark font-weight-700"><i class="fas fa-chart-pie mr-2 text-primary-teal"></i> Distribución de Carga</h4>
+            <h4 class="mb-0 text-dark font-weight-700"><i class="fas fa-chart-pie mr-2 text-primary-teal"></i>
+                Distribución de Carga</h4>
         </div>
         <div class="modal-body p-4 pt-2">
-            
+
             <!-- Población Base (Sana) -->
-            <div class="stats-comparative card p-4 shadow-sm mb-4" style="border: none; border-radius: 16px; background: #f8fafc;">
-                
+            <div class="stats-comparative card p-4 shadow-sm mb-4"
+                style="border: none; border-radius: 16px; background: #f8fafc;">
+
                 <div class="mb-4 position-relative">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <span class="font-weight-600 text-dark" style="font-size: 0.95rem;"><i class="fas fa-layer-group text-primary-teal mr-2"></i> Población Base</span>
-                        <span class="font-weight-700 text-dark" style="font-size: 1.2rem;">{{ (cardCorrectoCount + cardRevisionCount + cardNuevosCount) | number }} <span style="font-size: 0.85rem; color: #64748b; font-weight: normal; margin-left: 4px;">(100%)</span></span>
+                        <span class="font-weight-600 text-dark" style="font-size: 0.95rem;"><i
+                                class="fas fa-layer-group text-primary-teal mr-2"></i> Población Base</span>
+                        <span class="font-weight-700 text-dark" style="font-size: 1.2rem;">{{ (cardCorrectoCount +
+                            cardRevisionCount + cardNuevosCount) | number }} <span
+                                style="font-size: 0.85rem; color: #64748b; font-weight: normal; margin-left: 4px;">(100%)</span></span>
                     </div>
-                    
+
                     <!-- Stacked Bar -->
-                    <div class="progress" style="height: 20px; border-radius: 10px; background: #e2e8f0; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);">
-                        <div class="progress-bar" role="progressbar" 
-                             [style.width.%]="((cardCorrectoCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100)"
-                             style="background-color: #598c89;" 
-                             ngbTooltip="Correctos: {{ cardCorrectoCount | number }}">
+                    <div class="progress"
+                        style="height: 20px; border-radius: 10px; background: #e2e8f0; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);">
+                        <div class="progress-bar" role="progressbar"
+                            [style.width.%]="((cardCorrectoCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100)"
+                            style="background-color: #598c89;" ngbTooltip="Correctos: {{ cardCorrectoCount | number }}">
                         </div>
-                        <div class="progress-bar" role="progressbar" 
-                             [style.width.%]="((cardRevisionCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100)"
-                             style="background-color: #f59e0b;"
-                             ngbTooltip="Revisión: {{ cardRevisionCount | number }}">
+                        <div class="progress-bar" role="progressbar"
+                            [style.width.%]="((cardRevisionCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100)"
+                            style="background-color: #f59e0b;" ngbTooltip="Revisión: {{ cardRevisionCount | number }}">
                         </div>
-                        <div class="progress-bar" role="progressbar" 
-                             [style.width.%]="((cardNuevosCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100)"
-                             style="background-color: #3b82f6;"
-                             ngbTooltip="Nuevos: {{ cardNuevosCount | number }}">
+                        <div class="progress-bar" role="progressbar"
+                            [style.width.%]="((cardNuevosCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100)"
+                            style="background-color: #3b82f6;" ngbTooltip="Nuevos: {{ cardNuevosCount | number }}">
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Legend Grid -->
                 <div class="row text-center">
                     <div class="col-4">
                         <div class="d-flex flex-column align-items-center">
-                            <div style="width: 12px; height: 12px; border-radius: 3px; background-color: #598c89; margin-bottom: 6px;"></div>
-                            <span class="font-weight-700 text-dark" style="font-size: 1.05rem;">{{ ((cardCorrectoCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100).toFixed(1) }}%</span>
+                            <div
+                                style="width: 12px; height: 12px; border-radius: 3px; background-color: #598c89; margin-bottom: 6px;">
+                            </div>
+                            <span class="font-weight-700 text-dark" style="font-size: 1.05rem;">{{ ((cardCorrectoCount /
+                                ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100).toFixed(1)
+                                }}%</span>
                             <span class="text-muted" style="font-size: 0.75rem; font-weight: 500;">Correctos</span>
                         </div>
                     </div>
                     <div class="col-4 border-left border-right" style="border-color: rgba(0,0,0,0.05) !important;">
                         <div class="d-flex flex-column align-items-center">
-                            <div style="width: 12px; height: 12px; border-radius: 3px; background-color: #f59e0b; margin-bottom: 6px;"></div>
-                            <span class="font-weight-700 text-dark" style="font-size: 1.05rem;">{{ ((cardRevisionCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100).toFixed(1) }}%</span>
+                            <div
+                                style="width: 12px; height: 12px; border-radius: 3px; background-color: #f59e0b; margin-bottom: 6px;">
+                            </div>
+                            <span class="font-weight-700 text-dark" style="font-size: 1.05rem;">{{ ((cardRevisionCount /
+                                ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100).toFixed(1)
+                                }}%</span>
                             <span class="text-muted" style="font-size: 0.75rem; font-weight: 500;">Revisión</span>
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="d-flex flex-column align-items-center">
-                            <div style="width: 12px; height: 12px; border-radius: 3px; background-color: #3b82f6; margin-bottom: 6px;"></div>
-                            <span class="font-weight-700 text-dark" style="font-size: 1.05rem;">{{ ((cardNuevosCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100).toFixed(1) }}%</span>
+                            <div
+                                style="width: 12px; height: 12px; border-radius: 3px; background-color: #3b82f6; margin-bottom: 6px;">
+                            </div>
+                            <span class="font-weight-700 text-dark" style="font-size: 1.05rem;">{{ ((cardNuevosCount /
+                                ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100).toFixed(1)
+                                }}%</span>
                             <span class="text-muted" style="font-size: 0.75rem; font-weight: 500;">Nuevos</span>
                         </div>
                     </div>
@@ -752,27 +905,34 @@
             </div>
 
             <!-- Verificaciones (Rechazados / Errores) separadas y comparativas -->
-            <div class="card p-4 shadow-sm" style="border: 1px dashed rgba(239, 68, 68, 0.4); border-radius: 16px; background: rgba(239, 68, 68, 0.03);">
+            <div class="card p-4 shadow-sm"
+                style="border: 1px dashed rgba(239, 68, 68, 0.4); border-radius: 16px; background: rgba(239, 68, 68, 0.03);">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="font-weight-600" style="color: #dc2626; font-size: 0.95rem;"><i class="fas fa-exclamation-triangle mr-2"></i> Verificaciones Pendientes</span>
-                    <span class="font-weight-700 text-dark" style="font-size: 1.2rem;">{{ cardRechazoCount | number }}</span>
+                    <span class="font-weight-600" style="color: #dc2626; font-size: 0.95rem;"><i
+                            class="fas fa-exclamation-triangle mr-2"></i> Verificaciones Pendientes</span>
+                    <span class="font-weight-700 text-dark" style="font-size: 1.2rem;">{{ cardRechazoCount | number
+                        }}</span>
                 </div>
-                
+
                 <p class="text-muted mb-3" style="font-size: 0.85rem; line-height: 1.4;">
-                    El volumen de verificaciones y validaciones de estatus es equivalente al <strong>{{ ((cardRechazoCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100).toFixed(1) }}%</strong> respecto a la población base actual.
+                    El volumen de verificaciones y validaciones de estatus es equivalente al <strong>{{
+                        ((cardRechazoCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) *
+                        100).toFixed(1) }}%</strong> respecto a la población base actual.
                 </p>
 
                 <div class="progress" style="height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden;">
-                    <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" 
-                         [style.width.%]="((cardRechazoCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100)"
-                         style="background-color: #ef4444; max-width: 100%;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
+                        [style.width.%]="((cardRechazoCount / ((cardCorrectoCount + cardRevisionCount + cardNuevosCount) || 1)) * 100)"
+                        style="background-color: #ef4444; max-width: 100%;">
                     </div>
                 </div>
             </div>
 
         </div>
-        <div class="modal-footer-minimal p-3 d-flex justify-content-end" style="border-top: 1px solid rgba(0,0,0,0.04);">
-            <button class="btn btn-header-action gray px-4 py-2" style="border-radius: 8px;" (click)="modal.dismiss()">Cerrar Vista</button>
+        <div class="modal-footer-minimal p-3 d-flex justify-content-end"
+            style="border-top: 1px solid rgba(0,0,0,0.04);">
+            <button class="btn btn-header-action gray px-4 py-2" style="border-radius: 8px;"
+                (click)="modal.dismiss()">Cerrar Vista</button>
         </div>
     </div>
 </ng-template>

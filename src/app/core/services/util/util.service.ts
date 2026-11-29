@@ -347,7 +347,25 @@ export class UtilService {
         })
         .join("\n");
 
-    const csvBase64 = btoa(unescape(encodeURIComponent("\ufeff" + csvContent)));
+    this.openCsvInContainer(csvContent, filename);
+  }
+
+  /**
+   * Envía un contenido CSV al Visor Seguro de Sandra Desktop Container (SDC) vía OPEN_CSV.
+   * Incluye fallback de descarga local cuando se ejecuta fuera del contenedor.
+   */
+  public openCsvInContainer(csvContent: string, filename: string): void {
+    const cleanContent = csvContent.startsWith("\ufeff")
+      ? csvContent
+      : "\ufeff" + csvContent;
+    const bytes = new TextEncoder().encode(cleanContent);
+    const chunkSize = 0x2000;
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      const slice = bytes.subarray(i, i + chunkSize);
+      binary += String.fromCharCode(...Array.from(slice));
+    }
+    const csvBase64 = btoa(binary);
     const csvDataUri = `data:text/csv;base64,${csvBase64}`;
 
     if (window.parent && window !== window.parent) {
@@ -359,10 +377,10 @@ export class UtilService {
             data: csvDataUri,
           },
         },
-        "*"
+        "*",
       );
     } else {
-      const blob = new Blob(["\ufeff" + csvContent], {
+      const blob = new Blob([cleanContent], {
         type: "text/csv;charset=utf-8;",
       });
       const link = document.createElement("a");
@@ -374,6 +392,7 @@ export class UtilService {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
     }
   }
