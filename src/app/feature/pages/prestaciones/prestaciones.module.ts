@@ -23,6 +23,8 @@ import { AuditoriaDiscrepanciasComponent } from './fideicomitentes/auditoria-dis
 
 import { PuntoCuentaComponent } from './anticipos/pdf/punto-cuenta.component';
 import { CartaBancoComponent } from './anticipos/pdf/carta-banco.component';
+import { ActaFiniquitoComponent } from './finiquitos/pdf/acta-finiquito.component';
+import { CartaBancoFiniquitoComponent } from './finiquitos/pdf/carta-banco-finiquito.component';
 
 @NgModule({
     declarations: [
@@ -50,7 +52,9 @@ import { CartaBancoComponent } from './anticipos/pdf/carta-banco.component';
         MailboxLayoutComponent,
         ScrollingModule,
         PuntoCuentaComponent,
-        CartaBancoComponent
+        CartaBancoComponent,
+        ActaFiniquitoComponent,
+        CartaBancoFiniquitoComponent
     ]
 })
 export class PrestacionesModule { }

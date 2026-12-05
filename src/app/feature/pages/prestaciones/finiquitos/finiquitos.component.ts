@@ -15,6 +15,8 @@ import { PrestacionesSharedService } from "src/app/core/services/prestaciones/pr
 import { LoginService } from "src/app/core/services/login/login.service";
 import { Subscription } from "rxjs";
 import { environment } from "src/environments/environment";
+import { ActaFiniquitoComponent } from "./pdf/acta-finiquito.component";
+import { CartaBancoFiniquitoComponent } from "./pdf/carta-banco-finiquito.component";
 
 export interface IFiniquito {
   usr_modificacion?: string;
@@ -34,13 +36,48 @@ export interface IFiniquito {
   proyecto?: string;
   unidad_ejecutora?: string;
   deuda?: number;
+  monto_recuperar?: number;
   intereses?: number;
   f_retiro?: string;
   tipo_id?: number;
+  movimiento_id?: number;
+  porcentaje?: number;
+  tipoan?: number;
   f_creacion?: string;
   f_ult_modificacion?: string;
   observ_ult_modificacion?: string;
   autoriza?: string;
+}
+
+export interface IMovimientoFiniquito {
+  cedula: string;
+  tipo_movimiento: number;
+  monto: number;
+  monto_digital: number;
+  f_contable: string;
+  status_id: number;
+  motivo_id: number;
+  partida_id: number;
+  codigo: string;
+  transaccion_id: number;
+  observaciones: string;
+  observ_ult_modificacion: string;
+  usr_creacion: string;
+  usr_modificacion: string;
+  f_creacion: string;
+  f_ult_modificacion: string;
+}
+
+export interface IHerederoFiniquito {
+  cedula: string;
+  nombres: string;
+  apellidos: string;
+  nombreCompleto: string;
+  parentescoCodigo: string;
+  parentescoLabel: string;
+  grupoLegal: "CONYUGE" | "HIJOS" | "PADRES" | "OTROS";
+  seleccionado: boolean;
+  porcentaje: number;
 }
 
 @Component({
@@ -50,15 +87,22 @@ export interface IFiniquito {
 })
 export class FiniquitosComponent
   extends BaseWorkflowClass
-  implements OnDestroy
-{
-  onMailboxSelectAll($event: boolean) {
-    throw new Error("Method not implemented.");
+  implements OnDestroy {
+  public onMailboxSelectAll(checked: boolean): void {
+    this.allSelected = checked;
   }
   @ViewChild("modalAprobar") modalAprobar!: TemplateRef<any>;
   @ViewChild("modalRechazar") modalRechazar!: TemplateRef<any>;
+  @ViewChild("modalReversar") modalReversar!: TemplateRef<any>;
   @ViewChild("modalCSV") modalCSV!: TemplateRef<any>;
   @ViewChild("modalSolicitar") modalSolicitar!: TemplateRef<any>;
+  @ViewChild("modalDetalle") modalDetalle!: TemplateRef<any>;
+  @ViewChild("actaFiniquitoPdf") actaFiniquitoPdf!: ActaFiniquitoComponent;
+  @ViewChild("cartaBancoFiniquitoPdf")
+  cartaBancoFiniquitoPdf!: CartaBancoFiniquitoComponent;
+
+  public selectedRows: any[] = [];
+  private readonly prestacionesCfg = environment.prestaciones;
 
   public isNewFiniquitoView: boolean = false;
   public searchCedula: string = "";
@@ -72,6 +116,11 @@ export class FiniquitosComponent
 
   public fechaDesde: string = "";
   public fechaHasta: string = "";
+
+  public filtroComponente: string = "";
+  public filtroGrado: string = "";
+  public gradosDisponibles: string[] = [];
+  private searchQuery: string = "";
 
   public isTableLoading: boolean = false;
 
@@ -92,6 +141,12 @@ export class FiniquitosComponent
   public grado_id: number = 0;
   public directivaDetalle: any = null;
   public isLoadingDirectiva: boolean = false;
+  public calculoError: string = "";
+  public finiquitoBloqueadoMotivo: string = "";
+  public isVerificandoDuplicado: boolean = false;
+  private tieneMovimientoFiniquitoActivo: boolean = false;
+  private ordenFiniquitoPendienteId: string = "";
+  public herederosDistribucion: IHerederoFiniquito[] = [];
 
   public get militarNombreCompleto(): string {
     if (!this.militarData && !this.selectedMilitar) return "";
@@ -222,16 +277,17 @@ export class FiniquitosComponent
   public get totalDepositadoBanco(): number {
     return Number(
       this.calculosData?.base?.depositado_en_banco ||
-        this.calculosData?.base?.deposito_banco ||
-        0,
+      this.calculosData?.base?.deposito_banco ||
+      0,
     );
   }
 
   public get totalEmbargos(): number {
     return Number(
-      this.calculosData?.base?.total_embargo ||
-        this.calculosData?.movimientos?.embargos ||
-        0,
+      this.calculosData?.movimientos?.embargo ??
+      this.calculosData?.base?.total_embargo ??
+      this.calculosData?.movimientos?.embargos ??
+      0,
     );
   }
 
@@ -243,72 +299,83 @@ export class FiniquitosComponent
 
   public get totalAnticipos(): number {
     return Number(
-      this.calculosData?.movimientos?.anticipo ||
-        this.calculosData?.base?.anticipos ||
-        0,
+      this.calculosData?.movimientos?.anticipo ??
+      this.calculosData?.base?.anticipos ??
+      0,
     );
   }
 
   public get diasAdicionales(): number {
     return Number(
-      this.calculosData?.base?.dias_adicionales ||
-        this.calculosData?.dias_adicionales ||
-        0,
+      this.calculosData?.movimientos?.deposito_de_dias_adicionales ??
+      this.calculosData?.base?.dias_adicionales ??
+      this.calculosData?.dias_adicionales ??
+      0,
     );
   }
 
   public get depositoGarantias(): number {
     return Number(
-      this.calculosData?.movimientos?.deposito_de_garantias ||
-        this.calculosData?.base?.garantias ||
-        this.calculosData?.garantias ||
-        0,
+      this.calculosData?.movimientos?.deposito_de_garantias ??
+      this.calculosData?.base?.garantias ??
+      this.calculosData?.garantias ??
+      0,
     );
   }
 
   public get comisionServicios(): number {
     return Number(
-      this.calculosData?.movimientos?.comision_servicios ||
-        this.calculosData?.base?.comision_servicios ||
-        0,
+      this.calculosData?.movimientos?.comision_servicio ??
+      this.calculosData?.movimientos?.comision_servicios ??
+      this.calculosData?.base?.comision_servicios ??
+      0,
     );
   }
 
   public get montoCausaMuerte(): number {
     return Number(
-      this.calculosData?.movimientos?.asignacion_causa ||
-        this.calculosData?.base?.asignacion_causa ||
-        0,
+      this.calculosData?.movimientos?.asignacion_causa ??
+      this.calculosData?.base?.asignacion_causa ??
+      0,
     );
   }
 
   public get totalBanco(): number {
     return Number(
-      this.calculosData?.base?.total_banco ||
-        this.calculosData?.base?.deposito_banco ||
-        this.totalDepositadoBanco ||
-        0,
+      this.calculosData?.base?.total_banco ??
+      this.calculosData?.base?.deposito_banco ??
+      this.totalDepositadoBanco ??
+      0,
     );
   }
 
   public get montoDiferencia(): number {
+    const diffKernel = this.calculosData?.base?.diferencia_asignacion;
+    if (diffKernel !== undefined && diffKernel !== null) {
+      const val = Number(diffKernel);
+      return val > 0 ? val : 0;
+    }
     const diff = this.totalAsignacionAntiguedad - this.totalDepositadoBanco;
     return diff > 0 ? diff : 0;
   }
 
   public get montoNetoLiquidado(): number {
-    const base =
-      this.totalDepositadoBanco > 0
-        ? this.totalDepositadoBanco
-        : this.totalAsignacionAntiguedad;
-    const neto =
-      base +
+    // Base depositada + diferencia A.A. + conceptos a favor - anticipos y deducciones.
+    const haberes =
+      this.totalDepositadoBanco +
       this.montoDiferencia +
-      (Number(this.ajusteIntereses) || 0) -
-      ((Number(this.montoDeuda) || 0) +
-        (Number(this.montoRecuperar) || 0) +
-        this.totalEmbargos);
-    return neto > 0 ? neto : 0;
+      this.depositoGarantias +
+      this.comisionServicios +
+      this.diasAdicionales +
+      this.montoCausaMuerte +
+      (Number(this.ajusteIntereses) || 0);
+    const deducciones =
+      this.totalAnticipos +
+      this.totalEmbargos +
+      (Number(this.montoDeuda) || 0) +
+      (Number(this.montoRecuperar) || 0);
+    const neto = haberes - deducciones;
+    return neto > 0 ? Number(neto.toFixed(2)) : 0;
   }
 
   // --- CONFIG: Tabla Principal (Finiquitos Pendientes) ---
@@ -403,7 +470,7 @@ export class FiniquitosComponent
     showPagination: true,
     pageSize: 5,
     hoverActions: false,
-    tableClass: "mailbox-table w-100",
+    tableClass: "w-100 mb-0",
     containerClass: "p-0 border-0 shadow-none rounded-20",
     columns: [
       {
@@ -411,38 +478,51 @@ export class FiniquitosComponent
         header: "# Finiquito",
         type: "text",
         align: "center",
-        cssClass: "font-weight-bold text-muted",
+        width: "14%",
+        cssClass: "font-weight-bold text-muted text-nowrap",
       },
       {
         key: "fechaFormat",
         header: "Fecha",
         type: "text",
         align: "center",
+        width: "14%",
+        cssClass: "text-nowrap",
       },
       {
         key: "motivo",
         header: "Motivo",
         type: "text",
         align: "left",
+        width: "36%",
       },
       {
         key: "montoFormat",
         header: "Monto Total (Bs.)",
         type: "html",
         align: "right",
-        cssClass: "font-weight-bold text-dark pr-4",
+        width: "20%",
+        cssClass: "font-weight-bold text-dark pr-4 text-nowrap",
       },
       {
         key: "estatusFormat",
         header: "Estatus",
         type: "html",
         align: "center",
+        width: "16%",
+        cssClass: "text-nowrap",
       },
     ],
   };
 
   public historyTableData: any[] = [];
   public selectedMilitar: any = null;
+
+  public isProcessingAction: boolean = false;
+  public motivoRechazoSelect: string = "Documentación Incompleta";
+  public observacionRechazo: string = "";
+  public motivoReversadoSelect: string = "Error en Cálculo o Monto Aprobado";
+  public observacionReversado: string = "";
 
   constructor(
     protected override apiService: ApiService,
@@ -468,6 +548,7 @@ export class FiniquitosComponent
       (calcResult) => {
         if (calcResult) {
           this.calculosData = calcResult;
+          this.calculoError = "";
           this.cdr.markForCheck();
         }
       },
@@ -496,11 +577,33 @@ export class FiniquitosComponent
 
   public toggleView(): void {
     this.isNewFiniquitoView = !this.isNewFiniquitoView;
+    this.selectedMilitar = null;
     if (!this.isNewFiniquitoView) {
       this.searchCedula = "";
       this.lastSearchedCedula = "";
       this.militarData = null;
+      this.calculosData = null;
       this.historyTableData = [];
+      this.directivaData = null;
+      this.directivaId = 0;
+      this.grado_id = 0;
+      this.directivaDetalle = null;
+      this.fechaRetiro = "";
+      this.montoDeuda = 0;
+      this.montoRecuperar = 0;
+      this.ajusteIntereses = 0;
+      this.observacion = "";
+      this.partidaPresupuestaria = "01.01.02.01";
+      this.motivoFiniquito = "RETIRO POR TIEMPO DE SERVICIO";
+      this.proyecto = "";
+      this.unidadEjecutora = "";
+      this.calculoError = "";
+      this.finiquitoBloqueadoMotivo = "";
+      this.isVerificandoDuplicado = false;
+      this.tieneMovimientoFiniquitoActivo = false;
+      this.ordenFiniquitoPendienteId = "";
+      this.herederosDistribucion = [];
+      this.isProcessingAction = false;
     }
   }
 
@@ -636,6 +739,13 @@ export class FiniquitosComponent
           cssClass: "text-muted align-middle",
         },
         {
+          key: "motivo",
+          header: "Motivo / Concepto",
+          type: "text",
+          align: "left",
+          cssClass: "align-middle text-muted",
+        },
+        {
           key: "estatusFormat",
           header: "Estatus",
           type: "html",
@@ -663,6 +773,18 @@ export class FiniquitosComponent
     } else if (statusId === "100") {
       this.pendingTableConfig.actions = [
         {
+          name: "actaFiniquito",
+          icon: "fa-file-contract",
+          tooltip: "Planilla / Acta de Finiquito (PDF)",
+          buttonClass: "btn-circular btn-primary-soft shadow-sm ml-2",
+        },
+        {
+          name: "cartaBanco",
+          icon: "fa-file-pdf",
+          tooltip: "Carta a Banco (PDF)",
+          buttonClass: "btn-circular btn-info-soft shadow-sm ml-2",
+        },
+        {
           name: "reversar",
           icon: "fa-history",
           tooltip: "Reversar Finiquito",
@@ -673,6 +795,8 @@ export class FiniquitosComponent
       this.pendingTableConfig.actions = [];
     }
 
+    this.selectedRows = [];
+
     const fDesde = this.fechaDesde
       ? this.fechaDesde.includes(" ")
         ? this.fechaDesde
@@ -681,8 +805,8 @@ export class FiniquitosComponent
     const fHasta = this.fechaHasta
       ? this.fechaHasta.includes(" ")
         ? this.fechaHasta
-        : `${this.fechaHasta} 00:00:00`
-      : `${new Date().getFullYear() + 1}-01-01 00:00:00`;
+        : `${this.fechaHasta} 23:59:59`
+      : `${new Date().getFullYear() + 1}-01-01 23:59:59`;
 
     const payload = {
       funcion: environment.funcion.CONSULTAR_ORDENES,
@@ -694,7 +818,14 @@ export class FiniquitosComponent
     this.apiService.post("crud", payload).subscribe({
       next: (data: any) => {
         if (data.Cuerpo && data.Cuerpo.length > 0) {
-          const rawData = data.Cuerpo;
+          const rawData = data.Cuerpo.filter(
+            (item: any) =>
+              item.movimiento_id === undefined ||
+              item.movimiento_id === null ||
+              this.prestacionesCfg.finiquitoMovimientoIdsPermitidos.includes(
+                Number(item.movimiento_id),
+              ),
+          );
 
           const mappedData = rawData.map((item: any) => {
             let fechaStr = item.fecha;
@@ -703,41 +834,81 @@ export class FiniquitosComponent
               fechaStr = isNaN(d.getTime())
                 ? fechaStr
                 : `${String(d.getDate()).padStart(2, "0")} ${d
-                    .toLocaleString("es-ES", { month: "short" })
-                    .replace(".", "")} ${d.getFullYear()}`;
+                  .toLocaleString("es-ES", { month: "short" })
+                  .replace(".", "")} ${d.getFullYear()}`;
             }
 
-            const obsTexto = (item.observacion || item.observ_ult_modificacion || "").trim() || "N/A";
+            const obsTexto =
+              statusId === "102" || statusId === "103"
+                ? (
+                  item.observ_ult_modificacion ||
+                  item.observacion ||
+                  item.motivo ||
+                  item.descripcion_anticipo ||
+                  ""
+                ).trim() || "N/A"
+                : (
+                  item.observacion ||
+                  item.observ_ult_modificacion ||
+                  item.motivo ||
+                  item.descripcion_anticipo ||
+                  ""
+                ).trim() || "N/A";
+            const cedulaAfiliadoVal =
+              item.cedula_afiliado || item.cedula || "";
+            const cedulaVal = item.cedula_beneficiario || item.cedula || "";
+            const estatusVal =
+              item.nombre_anticipo ||
+              String(item.estatus_orden || "PENDIENTE");
 
             return {
               ...item,
-              cedula: item.cedula_beneficiario || item.cedula,
+              cedula_afiliado: cedulaAfiliadoVal,
+              cedula: cedulaVal,
               nombre: this.formatNombreCompleto(item),
               grado: (item.nombre_grado || "").trim(),
-              componente: (item.nombre_componente || "").trim(),
+              componente: (
+                item.nombre_componente ||
+                item.codigo_componente ||
+                ""
+              ).trim(),
+              componenteCodigo: this.normalizarCodigoComponente(
+                item.codigo_componente || item.nombre_componente || "",
+              ),
               motivo:
                 item.motivo || item.observacion || "FINIQUITO DE PRESTACIONES",
               montoBs: item.monto ? parseFloat(item.monto) : 0,
               fecha: fechaStr,
-              estatus: item.nombre_anticipo || "PENDIENTE",
+              estatus: estatusVal,
 
-              cedulaFormat: `<span class="badge badge-pill bg-light text-muted border border-secondary shadow-sm font-weight-bold px-2 py-1">${this.formatCedula(item.cedula_beneficiario)}</span>`,
+              cedulaFormat: `<span class="badge badge-pill bg-light text-muted border border-secondary shadow-sm font-weight-bold px-2 py-1">${this.formatCedula(cedulaVal)}</span>`,
               gradoFormat: `<span style="color: #64748b; font-weight: 500;">${item.nombre_grado || ""}</span>`,
               componenteFormat: this.getComponentBadge(
-                item.nombre_componente || "",
+                item.nombre_componente || item.codigo_componente || "",
               ),
               observacionFormat: `<span class="badge badge-pill bg-light text-muted border font-weight-500 text-wrap text-left py-1 px-2" style="font-size: 0.8rem; max-width: 220px; line-height: 1.3;">${obsTexto}</span>`,
               montoFormat: `<span class="font-weight-bold" style="color: #0f172a; font-size: 1.05rem;">${(item.monto ? parseFloat(item.monto) : 0).toLocaleString("es-VE")}</span>`,
-              estatusFormat: this.getStatusBadge(
-                item.nombre_anticipo || "PENDIENTE",
-              ),
+              estatusFormat: this.getStatusBadge(estatusVal),
             };
           });
 
           this.masterPendingData = [...mappedData];
-          this.pendingTableData = [...mappedData];
+          const gradosSet = new Set(
+            this.masterPendingData
+              .map((item) => (item.grado || "").trim())
+              .filter((g) => g),
+          );
+          this.gradosDisponibles = Array.from(gradosSet).sort();
+          if (
+            this.filtroGrado &&
+            !this.gradosDisponibles.includes(this.filtroGrado)
+          ) {
+            this.filtroGrado = "";
+          }
+          this.aplicarFiltrosLocales();
         } else {
           this.masterPendingData = [];
+          this.gradosDisponibles = [];
           this.pendingTableData = [];
         }
         this.isTableLoading = false;
@@ -756,6 +927,7 @@ export class FiniquitosComponent
 
     this.isSearching = true;
     this.lastSearchedCedula = this.searchCedula;
+    this.selectedMilitar = null;
     this.militarData = null;
     this.historyTableData = [];
     this.calculosData = null;
@@ -763,6 +935,12 @@ export class FiniquitosComponent
     this.directivaId = 0;
     this.grado_id = 0;
     this.directivaDetalle = null;
+    this.calculoError = "";
+    this.finiquitoBloqueadoMotivo = "";
+    this.isVerificandoDuplicado = false;
+    this.tieneMovimientoFiniquitoActivo = false;
+    this.ordenFiniquitoPendienteId = "";
+    this.herederosDistribucion = [];
 
     const cargo = this.loginService.Usuario?.cargo || "";
 
@@ -779,10 +957,18 @@ export class FiniquitosComponent
                 );
               }
 
+              this.actualizarBloqueoFiniquito();
+              this.cargarHerederosDesdeMilitar();
               this.cargarMovimientos();
+              this.verificarOrdenFiniquitoPendiente(this.searchCedula);
               this.getDirectivaID(this.searchCedula);
             } else {
-              alert("No se encontraron resultados para la cédula ingresada.");
+              this.utilService.AlertMini(
+                "top-end",
+                "warning",
+                "No se encontraron resultados para la cédula ingresada.",
+                3000,
+              );
             }
           } catch (e) {
             console.error("Excepción al buscar militar para finiquito:", e);
@@ -792,54 +978,261 @@ export class FiniquitosComponent
         },
         error: (err) => {
           this.isSearching = false;
-          alert("Ocurrió un error al buscar la cédula.");
+          this.utilService.AlertMini(
+            "top-end",
+            "error",
+            "Ocurrió un error al buscar la cédula.",
+            3000,
+          );
           this.cdr.markForCheck();
         },
       });
   }
 
   private cargarMovimientos(): void {
+    const cedula = String(
+      this.militarData?.persona?.datobasico?.cedula ||
+      this.militarData?.cedula ||
+      this.searchCedula ||
+      "",
+    )
+      .replace(/\D/g, "")
+      .trim();
+    if (!cedula) {
+      this.historyTableData = [];
+      return;
+    }
+
     this.prestacionesService
-      .consultarMovimientos(this.searchCedula, 6)
+      .consultarMovimientos(cedula, this.prestacionesCfg.finiquitoMovimientoCapital)
       .subscribe({
-        next: (movData: any) => {
-          if (movData.Cuerpo && movData.Cuerpo.length > 0) {
-            this.historyTableData = movData.Cuerpo.map(
-              (item: any, idx: number) => ({
-                idSolicitud: `#FIN-${item.id || idx + 1}`,
-                fechaFormat: item.fecha ? item.fecha.split(" ")[0] : "N/D",
-                motivo: item.motivo || "FINIQUITO DE PRESTACIONES",
-                montoFormat: `<span class="text-dark font-weight-bold">Bs. ${(item.monto ? parseFloat(item.monto) : 0).toLocaleString("es-VE")}</span>`,
-                estatusFormat: this.getStatusBadge(
-                  item.nombre_anticipo || "PROCESADO",
-                ),
-              }),
-            );
-          } else {
-            this.historyTableData = [];
-          }
+      next: (movData: any) => {
+        if (movData.Cuerpo && movData.Cuerpo.length > 0) {
+          this.tieneMovimientoFiniquitoActivo = movData.Cuerpo.some(
+            (item: any) => this.esMovimientoFiniquitoActivo(item),
+          );
+          this.historyTableData = movData.Cuerpo.map(
+            (item: any, idx: number) => ({
+              idSolicitud: `#FIN-${item.id || idx + 1}`,
+              fechaFormat:
+                this.formatDateDisplay(item.f_contable || item.fecha) ||
+                "N/D",
+              motivo:
+                item.concepto ||
+                item.motivo ||
+                item.observaciones ||
+                "FINIQUITO DE PRESTACIONES",
+              montoFormat: `<span class="text-dark font-weight-bold">Bs. ${(item.monto ? parseFloat(item.monto) : 0).toLocaleString("es-VE")}</span>`,
+              estatusFormat: this.getStatusBadge(
+                item.estatus ||
+                  item.nombre_status ||
+                  item.status_id ||
+                  item.nombre_anticipo ||
+                  "280",
+              ),
+            }),
+          );
+        } else {
+          this.tieneMovimientoFiniquitoActivo = false;
+          this.historyTableData = [];
+        }
+        this.actualizarBloqueoFiniquito();
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        console.error("Error al cargar movimientos de finiquito:", err);
+        this.tieneMovimientoFiniquitoActivo = false;
+        this.historyTableData = [];
+        this.actualizarBloqueoFiniquito();
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private esMovimientoFiniquitoActivo(item: any): boolean {
+    const estatusRaw = String(
+      item?.estatus ||
+        item?.nombre_status ||
+        item?.status_id ||
+        item?.nombre_anticipo ||
+        "280",
+    )
+      .trim()
+      .toUpperCase();
+
+    if (
+      estatusRaw.includes("REVERSAD") ||
+      estatusRaw.includes("RECHAZAD") ||
+      estatusRaw.includes("ANULAD") ||
+      estatusRaw.includes("INACTIV") ||
+      estatusRaw === "102" ||
+      estatusRaw === "103" ||
+      estatusRaw === "281"
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  public actualizarBloqueoFiniquito(): void {
+    const statusBeneficiario = Number(
+      this.directivaData?.status_id ?? this.militarData?.status_id ?? 0,
+    );
+
+    if (
+      statusBeneficiario === this.prestacionesCfg.estatusBeneficiarioFiniquito
+    ) {
+      this.finiquitoBloqueadoMotivo =
+        `El beneficiario ya posee estatus de Finiquito de Prestaciones (${this.prestacionesCfg.estatusBeneficiarioFiniquito}).`;
+      return;
+    }
+
+    if (this.tieneMovimientoFiniquitoActivo) {
+      this.finiquitoBloqueadoMotivo =
+        "El beneficiario ya posee un finiquito aprobado y activo en su histórico.";
+      return;
+    }
+
+    if (this.ordenFiniquitoPendienteId) {
+      this.finiquitoBloqueadoMotivo = `Ya existe una solicitud de finiquito PENDIENTE (#${this.ordenFiniquitoPendienteId}) para esta cédula.`;
+      return;
+    }
+
+    this.finiquitoBloqueadoMotivo = "";
+  }
+
+  private verificarOrdenFiniquitoPendiente(cedulaRaw: string): void {
+    const cedula = String(
+      this.militarData?.persona?.datobasico?.cedula ||
+        this.militarData?.cedula ||
+        cedulaRaw ||
+        "",
+    )
+      .replace(/\D/g, "")
+      .trim();
+
+    if (!cedula) {
+      this.ordenFiniquitoPendienteId = "";
+      this.actualizarBloqueoFiniquito();
+      return;
+    }
+
+    const hoy = new Date();
+    const fDesde = `${hoy.getFullYear()}-01-01 00:00:00`;
+    const fHasta = `${hoy.getFullYear() + 1}-01-01 23:59:59`;
+
+    this.isVerificandoDuplicado = true;
+    this.apiService
+      .post("crud", {
+        funcion: environment.funcion.CONSULTAR_ORDENES,
+        parametros: `101,${fDesde},${fHasta}`,
+      })
+      .subscribe({
+        next: (data: any) => {
+          const lista = Array.isArray(data?.Cuerpo) ? data.Cuerpo : [];
+          const pendiente = lista.find((item: any) => {
+            const movId =
+              item.movimiento_id === undefined || item.movimiento_id === null
+                ? this.prestacionesCfg.finiquitoMovimientoCapital
+                : Number(item.movimiento_id);
+            if (
+              !this.prestacionesCfg.finiquitoMovimientoIdsPermitidos.includes(
+                movId,
+              )
+            ) {
+              return false;
+            }
+            const cedItem = String(
+              item.cedula_afiliado ||
+                item.cedula ||
+                item.cedula_beneficiario ||
+                "",
+            )
+              .replace(/\D/g, "")
+              .trim();
+            return cedItem === cedula;
+          });
+          this.ordenFiniquitoPendienteId = pendiente
+            ? this.getIdOperacion(pendiente) || "PENDIENTE"
+            : "";
+          this.isVerificandoDuplicado = false;
+          this.actualizarBloqueoFiniquito();
           this.cdr.markForCheck();
         },
-        error: (err) => {
-          console.error("Error al cargar movimientos de finiquito:", err);
-          this.historyTableData = [];
+        error: () => {
+          this.isVerificandoDuplicado = false;
           this.cdr.markForCheck();
         },
       });
   }
 
-  public onMailboxSearch(query: string): void {
-    if (!query || query.trim() === "") {
-      this.pendingTableData = [...this.masterPendingData];
-      return;
+  public normalizarCodigoComponente(comp: string): string {
+    const c = (comp || "").trim().toUpperCase();
+    if (!c) return "";
+    if (c.includes("EJÉRCITO") || c.includes("EJERCITO") || c.startsWith("EJ")) {
+      return "EJ";
     }
-    const cleanQuery = query.toLowerCase().trim();
-    this.pendingTableData = this.masterPendingData.filter(
-      (item) =>
-        (item.cedula && item.cedula.toLowerCase().includes(cleanQuery)) ||
-        (item.nombre && item.nombre.toLowerCase().includes(cleanQuery)) ||
-        (item.componente && item.componente.toLowerCase().includes(cleanQuery)),
-    );
+    if (c.includes("ARMADA") || c.startsWith("AR")) {
+      return "AR";
+    }
+    if (
+      c.includes("AVIACIÓN") ||
+      c.includes("AVIACION") ||
+      c.startsWith("AV") ||
+      c.startsWith("AM")
+    ) {
+      return "AV";
+    }
+    if (
+      c.includes("GUARDIA") ||
+      c.includes("GNB") ||
+      c.startsWith("GN") ||
+      c.startsWith("GU")
+    ) {
+      return "GN";
+    }
+    return c;
+  }
+
+  public aplicarFiltrosLocales(): void {
+    let filtered = [...this.masterPendingData];
+
+    if (this.filtroComponente) {
+      const targetComp = this.normalizarCodigoComponente(this.filtroComponente);
+      filtered = filtered.filter(
+        (item) =>
+          this.normalizarCodigoComponente(
+            item.componenteCodigo || item.componente || item.codigo_componente,
+          ) === targetComp,
+      );
+    }
+
+    if (this.filtroGrado) {
+      filtered = filtered.filter(
+        (item) => (item.grado || "").trim() === this.filtroGrado,
+      );
+    }
+
+    if (this.searchQuery) {
+      const cleanQuery = this.searchQuery.toLowerCase().trim();
+      filtered = filtered.filter(
+        (item) =>
+          (item.cedula &&
+            String(item.cedula).toLowerCase().includes(cleanQuery)) ||
+          (item.nombre && item.nombre.toLowerCase().includes(cleanQuery)) ||
+          (item.componente &&
+            item.componente.toLowerCase().includes(cleanQuery)) ||
+          (item.grado && item.grado.toLowerCase().includes(cleanQuery)) ||
+          (item.motivo && item.motivo.toLowerCase().includes(cleanQuery)),
+      );
+    }
+
+    this.pendingTableData = filtered;
+  }
+
+  public onMailboxSearch(query: string): void {
+    this.searchQuery = query || "";
+    this.aplicarFiltrosLocales();
   }
 
   public onMailboxTabSwitch(tabId: string): void {
@@ -872,8 +1265,17 @@ export class FiniquitosComponent
       "nombres_beneficiario",
       "apellidos_beneficiario",
       "motivo",
+      "observacion",
+      "observ_ult_modificacion",
       "monto",
       "fecha",
+      "partida",
+      "proyecto",
+      "unidad_ejecutora",
+      "deuda",
+      "monto_recuperar",
+      "intereses",
+      "f_retiro",
       "usr_creacion",
       "usr_modificacion",
       "nombre_grado",
@@ -895,16 +1297,37 @@ export class FiniquitosComponent
         })
         .join("\n");
 
-    const blob = new Blob(["\ufeff" + csvContent], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", filename);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    // Adaptación para Sandra Sandbox Bridge (SDC)
+    const csvBase64 = btoa(unescape(encodeURIComponent("\ufeff" + csvContent)));
+    const csvDataUri = `data:text/csv;base64,${csvBase64}`;
+
+    if (window.parent && window !== window.parent) {
+      window.parent.postMessage(
+        {
+          type: "OPEN_CSV",
+          payload: {
+            fileName: filename,
+            data: csvDataUri,
+          },
+        },
+        "*",
+      );
+    } else {
+      const blob = new Blob(["\ufeff" + csvContent], {
+        type: "text/csv;charset=utf-8;",
+      });
+      const link = document.createElement("a");
+      if (link.download !== undefined) {
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", filename);
+        link.style.visibility = "hidden";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+    }
   }
 
   public confirmarCSV(): void {
@@ -918,6 +1341,402 @@ export class FiniquitosComponent
     this.modalService.dismissAll();
   }
 
+  private getIdOperacion(row: any): string {
+    return String(
+      row?.id_operacion ||
+      row?.id ||
+      row?.id_orden ||
+      row?.oid ||
+      row?.id_solicitud ||
+      "",
+    ).trim();
+  }
+
+  private actualizarEstatusFiniquito(
+    codigo: "100" | "101" | "102" | "103",
+    id: string,
+    observacion: string = "",
+    recargarTabla: boolean = true,
+  ): Promise<void> {
+    const obs = (observacion || "").replace(/[,;]/g, " ").trim() || "-";
+    return new Promise((resolve, reject) => {
+      this.apiService
+        .post("crud", {
+          funcion: environment.funcion.ACTUALIZAR_ORDEN,
+          parametros: `${codigo},${obs},${id}`,
+        })
+        .subscribe({
+          next: (res: any) => {
+            const msj = String(res?.msj || "");
+            if (res?.tipo === 0 || /error|pq:|violates|exception/i.test(msj)) {
+              console.error(
+                "Error de servidor al actualizar estatus del finiquito:",
+                res,
+              );
+              reject(new Error(msj || "Error al actualizar estatus."));
+              return;
+            }
+            if (recargarTabla) {
+              this.loadPendingData();
+            }
+            resolve();
+          },
+          error: (err) => {
+            console.error("Error al actualizar estatus del finiquito:", err);
+            reject(err);
+          },
+        });
+    });
+  }
+
+  /**
+   * Reversa de forma atómica la orden de finiquito y sus movimientos.
+   * IPSFA_RMovimientos usa el tipo_movimiento original (9) para insertar
+   * el reverso 18 y actualizar la orden a 103 en una sola sentencia.
+   */
+  private reversarMovimientoFiniquito(
+    id: string,
+    observacion: string,
+    recargarTabla: boolean = true,
+  ): Promise<void> {
+    const ordenId = String(id || "").replace(/,/g, "").trim();
+    if (!ordenId) {
+      return Promise.reject(
+        new Error("No se identificó el finiquito a reversar."),
+      );
+    }
+
+    const obs = (observacion || "").replace(/[,;]/g, " ").trim() || "-";
+    const usuario = String(
+      this.loginService.Usuario?.usuario ||
+        this.loginService.Usuario?.login ||
+        "SYSTEM",
+    )
+      .replace(/,/g, " ")
+      .trim();
+
+    return new Promise((resolve, reject) => {
+      this.apiService
+        .post("crud", {
+          funcion: environment.funcion.REVERSAR_MOVIMIENTOS,
+          parametros: `${ordenId},${obs},${usuario}`,
+        })
+        .subscribe({
+          next: (res: any) => {
+            const msj = String(res?.msj || "");
+            if (res?.tipo === 0 || /error|pq:|violates|exception/i.test(msj)) {
+              console.error(
+                "Error de servidor al reversar finiquito:",
+                res,
+              );
+              reject(new Error(msj || "Error al reversar el finiquito."));
+              return;
+            }
+
+            const fila = Array.isArray(res?.Cuerpo) ? res.Cuerpo[0] : null;
+            if (!fila?.orden_id) {
+              reject(
+                new Error(
+                  "El finiquito no está en estado 100 o no tiene movimientos reversables.",
+                ),
+              );
+              return;
+            }
+
+            if (recargarTabla) {
+              this.loadPendingData();
+            }
+            resolve();
+          },
+          error: (err) => {
+            console.error("Error al reversar movimiento de finiquito:", err);
+            reject(err);
+          },
+        });
+    });
+  }
+
+  public construirMovimientoFiniquito(
+    militar: any,
+    orderId: string = "",
+    tipoMovimiento: number = this.prestacionesCfg.finiquitoMovimientoCapital,
+    montoOverride?: number,
+    observacionOverride?: string,
+  ): IMovimientoFiniquito {
+    const now = new Date();
+    const fechaDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+    const cedula = String(
+      militar?.cedula_afiliado ||
+      militar?.cedula_beneficiario ||
+      militar?.cedula ||
+      "",
+    )
+      .replace(/\D/g, "")
+      .trim();
+
+    const montoBase =
+      montoOverride !== undefined
+        ? montoOverride
+        : Number(militar?.monto ?? militar?.montoBs ?? 0);
+    const montoNum = parseFloat(Number(montoBase || 0).toFixed(2));
+    const montoDigitalNum = parseFloat(
+      Number(
+        montoOverride !== undefined
+          ? montoOverride
+          : (militar?.monto_digital ?? militar?.monto ?? militar?.montoBs ?? 0),
+      ).toFixed(2),
+    );
+
+    const usuario = String(
+      this.loginService.Usuario?.usuario ||
+      this.loginService.Usuario?.login ||
+      "SYSTEM",
+    ).trim();
+
+    const observaciones = String(
+      observacionOverride ||
+      militar?.observacion ||
+      militar?.observaciones ||
+      militar?.motivo ||
+      "FINIQUITO DE PRESTACIONES",
+    ).trim();
+
+    const observUltMod = String(
+      observacionOverride ||
+      militar?.observ_ult_modificacion ||
+      observaciones ||
+      "",
+    ).trim();
+
+    return {
+      cedula: cedula,
+      // 9 = FINIQUITO_CAPITAL_BANCO, 10 = AJUSTE_INTERESES, 15 = AJUSTE_DEUDA, 16 = RECUPERACION
+      tipo_movimiento: tipoMovimiento,
+      monto: isNaN(montoNum) ? 0 : montoNum,
+      monto_digital: isNaN(montoDigitalNum) ? 0 : montoDigitalNum,
+      f_contable: fechaDate,
+      // 280 = MOVIMIENTO ACTIVO en public.status (100 es estado de ORDEN_PAGO).
+      status_id: this.prestacionesCfg.estatusMovimientoActivo,
+      motivo_id: this.prestacionesCfg.motivoMovimientoDefault,
+      partida_id: 0,
+      // El vínculo real con la orden es movimiento.codigo = orden_pago.id.
+      codigo: String(orderId || militar?.codigo || "").trim(),
+      transaccion_id: 0,
+      observaciones: observaciones,
+      observ_ult_modificacion: observUltMod,
+      usr_creacion: String(militar?.usr_creacion || usuario).trim(),
+      usr_modificacion: usuario,
+      f_creacion: fechaDate,
+      f_ult_modificacion: fechaDate,
+    };
+  }
+
+  /**
+   * Genera el desglose contable PACE para el finiquito aprobado.
+   * Todos los asientos comparten codigo = orderId para reverso atómico en IPSFA_RMovimientos:
+   *  - 9  (→ 18): FINIQUITO_CAPITAL_BANCO (siempre)
+   *  - 10 (→ 19): FINIQUITO_AJUSTE_INTERESES (si intereses > 0)
+   *  - 15 (→ 23): FINIQUITO_AJUSTE_DEUDA (si deuda > 0)
+   *  - 16 (→ 24): FINIQUITO_RECUPERACION (si monto_recuperar > 0)
+   */
+  public construirDesgloseMovimientosFiniquito(
+    militar: any,
+    orderId: string = "",
+  ): IMovimientoFiniquito[] {
+    const movOrden = Number(militar?.movimiento_id);
+    const tipoPrincipal =
+      this.prestacionesCfg.finiquitoMovimientoIdsPermitidos.includes(movOrden)
+        ? movOrden
+        : this.prestacionesCfg.finiquitoMovimientoCapital;
+
+    const asientos: IMovimientoFiniquito[] = [
+      this.construirMovimientoFiniquito(militar, orderId, tipoPrincipal),
+    ];
+
+    const intereses = Number(militar?.intereses || 0);
+    if (intereses > 0) {
+      asientos.push(
+        this.construirMovimientoFiniquito(
+          militar,
+          orderId,
+          this.prestacionesCfg.finiquitoMovimientoIntereses,
+          intereses,
+          "FINIQUITO AJUSTE INTERESES",
+        ),
+      );
+    }
+
+    const deuda = Number(militar?.deuda || 0);
+    if (deuda > 0) {
+      asientos.push(
+        this.construirMovimientoFiniquito(
+          militar,
+          orderId,
+          this.prestacionesCfg.finiquitoMovimientoDeuda,
+          deuda,
+          "FINIQUITO AJUSTE DEUDA",
+        ),
+      );
+    }
+
+    const recuperar = Number(militar?.monto_recuperar || 0);
+    if (recuperar > 0) {
+      asientos.push(
+        this.construirMovimientoFiniquito(
+          militar,
+          orderId,
+          this.prestacionesCfg.finiquitoMovimientoRecuperacion,
+          recuperar,
+          "FINIQUITO RECUPERACION",
+        ),
+      );
+    }
+
+    return asientos;
+  }
+
+  private insertarMovimientoIndividual(
+    movimientoObj: IMovimientoFiniquito,
+  ): Promise<any> {
+    return new Promise((resolve, reject) => {
+      const payload = {
+        funcion: environment.funcion.INSERTAR_MOVIMIENTO,
+        valores: JSON.stringify(movimientoObj),
+      };
+
+      this.apiService.post("crud", payload).subscribe({
+        next: (res: any) => {
+          const msj = String(res?.msj || "");
+          if (res?.tipo === 0 || /error|pq:|violates|exception/i.test(msj)) {
+            console.error(
+              "Error de servidor al insertar movimiento de finiquito:",
+              res,
+            );
+            reject(
+              new Error(msj || "Error al registrar movimiento de finiquito."),
+            );
+            return;
+          }
+          resolve(res);
+        },
+        error: (err: any) => {
+          console.error("Error al insertar movimiento de finiquito:", err);
+          reject(err);
+        },
+      });
+    });
+  }
+
+  public async insertarMovimientoFiniquito(
+    militar: any,
+    orderId: string = "",
+  ): Promise<any> {
+    const asientos = this.construirDesgloseMovimientosFiniquito(
+      militar,
+      orderId,
+    );
+    const resultados: any[] = [];
+    for (const asiento of asientos) {
+      const res = await this.insertarMovimientoIndividual(asiento);
+      resultados.push(res);
+    }
+    return resultados.length === 1 ? resultados[0] : resultados;
+  }
+
+  public get usuarioActual(): string {
+    return String(
+      this.loginService.Usuario?.usuario ||
+        this.loginService.Usuario?.login ||
+        "SYSTEM",
+    ).trim();
+  }
+
+  public onTableSelectionChange(rows: any[]): void {
+    this.selectedRows = Array.isArray(rows) ? rows : [];
+  }
+
+  public onPendingRowClick(row: any): void {
+    if (!row) return;
+    this.selectedMilitar = row;
+    this.modalService.open(this.modalDetalle, {
+      centered: true,
+      size: "lg",
+      windowClass: "pastel-modal",
+    });
+  }
+
+  public formatFechaDetalle(val: any): string {
+    if (!val) return "N/A";
+    const s = String(val).split("T")[0].trim();
+    if (!s || s === "1900-01-01") return "N/A";
+    return this.formatDateDisplay(s) || s;
+  }
+
+  public async generarActaFiniquito(row?: any): Promise<void> {
+    const orden = row || this.selectedMilitar;
+    if (!orden) return;
+    if (!this.actaFiniquitoPdf) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "El generador de Acta de Finiquito aún no está listo.",
+        3000,
+      );
+      return;
+    }
+    try {
+      await this.actaFiniquitoPdf.generarPDFActaFiniquito(orden);
+    } catch (err) {
+      console.error("Error generando Acta de Finiquito PDF:", err);
+      this.utilService.AlertMini(
+        "top-end",
+        "error",
+        "No se pudo generar el Acta de Finiquito en PDF.",
+        3500,
+      );
+    }
+  }
+
+  public async generarCartaBancoFiniquito(item?: any): Promise<void> {
+    if (!this.cartaBancoFiniquitoPdf) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "El generador de Carta a Banco aún no está listo.",
+        3000,
+      );
+      return;
+    }
+    const lista = item
+      ? [item]
+      : this.selectedRows.length > 0
+        ? [...this.selectedRows]
+        : [...(this.pendingTableData || [])];
+
+    if (lista.length === 0) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "No hay finiquitos procesados para generar la Carta a Banco.",
+        3000,
+      );
+      return;
+    }
+
+    try {
+      await this.cartaBancoFiniquitoPdf.generarPDFCartaBancoFiniquitos(lista);
+    } catch (err) {
+      console.error("Error generando Carta a Banco de Finiquitos:", err);
+      this.utilService.AlertMini(
+        "top-end",
+        "error",
+        "No se pudo generar la Carta a Banco en PDF.",
+        3500,
+      );
+    }
+  }
+
   public onPendingTableAction(event: any): void {
     this.selectedMilitar = event.row;
     if (event.actionName === "aprobar") {
@@ -927,36 +1746,345 @@ export class FiniquitosComponent
         windowClass: "pastel-modal",
       });
     } else if (event.actionName === "rechazar") {
+      this.motivoRechazoSelect = "Documentación Incompleta";
+      this.observacionRechazo = "";
       this.modalService.open(this.modalRechazar, {
         centered: true,
         size: "md",
         windowClass: "pastel-modal",
       });
+    } else if (event.actionName === "reversar") {
+      this.motivoReversadoSelect = "Error en Cálculo o Monto Aprobado";
+      this.observacionReversado = "";
+      this.modalService.open(this.modalReversar, {
+        centered: true,
+        size: "md",
+        windowClass: "pastel-modal",
+      });
+    } else if (event.actionName === "actaFiniquito") {
+      this.generarActaFiniquito(event.row);
+    } else if (event.actionName === "cartaBanco") {
+      this.generarCartaBancoFiniquito(event.row);
     } else if (event.actionName === "ver") {
-      alert(`Ver detalles del finiquito de ${event.row.nombre}`);
+      this.onPendingRowClick(event.row);
     }
   }
 
-  public confirmarAprobacion(): void {
-    alert(
-      `Finiquito de ${this.selectedMilitar?.nombre} aprobado exitosamente.`,
-    );
-    this.modalService.dismissAll();
+  private actualizarEstatusBeneficiario(
+    militar: any,
+    statusId: number,
+    orderId: string,
+    prefijoObs: string = "FINIQUITO APROBADO ORDEN",
+    actualizarFechaRetiro: boolean = true,
+  ): Promise<void> {
+    const cedula = String(
+      militar?.cedula_afiliado ||
+        militar?.cedula_beneficiario ||
+        militar?.cedula ||
+        "",
+    )
+      .replace(/\D/g, "")
+      .trim();
+
+    if (!cedula) {
+      return Promise.reject(
+        new Error("No se encontró la cédula del beneficiario."),
+      );
+    }
+
+    const rawRetiro = String(militar?.f_retiro || "").split("T")[0].trim();
+    const fechaRetiroIso =
+      actualizarFechaRetiro &&
+      /^\d{4}-\d{2}-\d{2}$/.test(rawRetiro) &&
+      rawRetiro !== "1900-01-01"
+        ? rawRetiro
+        : "1900-01-01";
+
+    const usuario = String(
+      this.loginService.Usuario?.usuario ||
+        this.loginService.Usuario?.login ||
+        "SYSTEM",
+    )
+      .replace(/[,;]/g, " ")
+      .trim();
+
+    const obs = `${prefijoObs} ${String(orderId || "").replace(/[,;]/g, "").trim()}`.trim();
+
+    return new Promise((resolve, reject) => {
+      this.apiService
+        .post("crud", {
+          funcion: environment.funcion.ACTUALIZAR_BENEFICIARIO_ESTATUS,
+          parametros: `${statusId},${fechaRetiroIso},${obs},${usuario},${cedula}`,
+        })
+        .subscribe({
+          next: (res: any) => {
+            const msj = String(res?.msj || "");
+            if (res?.tipo === 0 || /error|pq:|violates|exception/i.test(msj)) {
+              console.error(
+                "Error de servidor al actualizar estatus del beneficiario:",
+                res,
+              );
+              reject(
+                new Error(
+                  msj || "Error al actualizar estatus del beneficiario.",
+                ),
+              );
+              return;
+            }
+            resolve();
+          },
+          error: (err) => {
+            console.error("Error al actualizar estatus del beneficiario:", err);
+            reject(err);
+          },
+        });
+    });
   }
 
-  public confirmarRechazo(): void {
-    alert(`Finiquito de ${this.selectedMilitar?.nombre} rechazado.`);
-    this.modalService.dismissAll();
+  public async confirmarAprobacion(): Promise<void> {
+    if (!this.selectedMilitar || this.isProcessingAction) return;
+    const militar = this.selectedMilitar;
+    const id = this.getIdOperacion(militar);
+    if (!id) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "No se pudo identificar el finiquito a aprobar.",
+        3000,
+      );
+      return;
+    }
+
+    this.isProcessingAction = true;
+    let estatusActualizado = false;
+    let movimientoInsertado = false;
+    try {
+      await this.actualizarEstatusFiniquito("100", id, "", false);
+      estatusActualizado = true;
+      await this.insertarMovimientoFiniquito(militar, id);
+      movimientoInsertado = true;
+
+      let advertenciaBeneficiario = "";
+      try {
+        await this.actualizarEstatusBeneficiario(
+          militar,
+          this.prestacionesCfg.estatusBeneficiarioFiniquito,
+          id,
+        );
+      } catch (benErr: any) {
+        advertenciaBeneficiario =
+          benErr?.message ||
+          `No se pudo actualizar beneficiario a ${this.prestacionesCfg.estatusBeneficiarioFiniquito}.`;
+      }
+
+      this.loadPendingData();
+      if (advertenciaBeneficiario) {
+        this.utilService.AlertMini(
+          "top-end",
+          "warning",
+          `Finiquito aprobado y movimiento registrado, pero falló cierre de beneficiario (203): ${advertenciaBeneficiario}`,
+          5500,
+        );
+      } else {
+        this.utilService.AlertMini(
+          "top-end",
+          "success",
+          "Finiquito aprobado y beneficiario actualizado a estatus 203.",
+          2800,
+        );
+      }
+      this.modalService.dismissAll();
+    } catch (err: any) {
+      let msg = err?.message || "No se pudo aprobar el finiquito.";
+      if (estatusActualizado && !movimientoInsertado) {
+        try {
+          await this.actualizarEstatusFiniquito(
+            "101",
+            id,
+            "ROLLBACK_ERROR_MOVIMIENTO",
+            true,
+          );
+          msg = `Error al registrar el movimiento; la orden fue devuelta a Pendiente. (${msg})`;
+        } catch (rbErr) {
+          console.error(
+            "Error revirtiendo estatus tras fallo de movimiento:",
+            rbErr,
+          );
+          this.loadPendingData();
+          msg = `La orden pasó a Procesado pero falló el movimiento y no pudo revertirse automáticamente. (${msg})`;
+        }
+      }
+      this.utilService.AlertMini("top-end", "error", msg, 5000);
+    } finally {
+      this.isProcessingAction = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  public async confirmarRechazo(): Promise<void> {
+    if (!this.selectedMilitar || this.isProcessingAction) return;
+    const id = this.getIdOperacion(this.selectedMilitar);
+    if (!id) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "No se pudo identificar el finiquito a rechazar.",
+        3000,
+      );
+      return;
+    }
+
+    const detalle = (this.observacionRechazo || "").trim();
+    const obs = detalle
+      ? `${this.motivoRechazoSelect} / ${detalle}`
+      : this.motivoRechazoSelect;
+    this.isProcessingAction = true;
+    try {
+      await this.actualizarEstatusFiniquito("102", id, obs);
+      this.utilService.AlertMini(
+        "top-end",
+        "success",
+        "Finiquito rechazado.",
+        2500,
+      );
+      this.modalService.dismissAll();
+    } catch (err: any) {
+      this.utilService.AlertMini(
+        "top-end",
+        "error",
+        err?.message || "No se pudo rechazar el finiquito.",
+        4000,
+      );
+    } finally {
+      this.isProcessingAction = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  public async confirmarReversar(): Promise<void> {
+    if (!this.selectedMilitar || this.isProcessingAction) return;
+    const militar = this.selectedMilitar;
+    const id = this.getIdOperacion(militar);
+    if (!id) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "No se pudo identificar el finiquito a reversar.",
+        3000,
+      );
+      return;
+    }
+
+    const detalle = (this.observacionReversado || "").trim();
+    const obs = detalle
+      ? `${this.motivoReversadoSelect} / ${detalle}`
+      : this.motivoReversadoSelect;
+    this.isProcessingAction = true;
+    try {
+      await this.reversarMovimientoFiniquito(id, obs, false);
+
+      // Restaurar beneficiario a 201 solo si no quedan otras órdenes aprobadas (100) del mismo causante
+      const cedCausante = String(
+        militar?.cedula_afiliado ||
+          militar?.cedula_beneficiario ||
+          militar?.cedula ||
+          "",
+      )
+        .replace(/\D/g, "")
+        .trim();
+      const quedanOtrasAprobadas = this.masterPendingData.some((item) => {
+        const otherId = this.getIdOperacion(item);
+        if (!otherId || otherId === id) return false;
+        const otherCed = String(
+          item?.cedula_afiliado ||
+            item?.cedula_beneficiario ||
+            item?.cedula ||
+            "",
+        )
+          .replace(/\D/g, "")
+          .trim();
+        return otherCed === cedCausante;
+      });
+
+      let advertenciaBeneficiario = "";
+      if (cedCausante && !quedanOtrasAprobadas) {
+        try {
+          await this.actualizarEstatusBeneficiario(
+            militar,
+            this.prestacionesCfg.estatusBeneficiarioActivo,
+            id,
+            "REVERSO FINIQUITO ORDEN",
+            false,
+          );
+        } catch (benErr: any) {
+          advertenciaBeneficiario =
+            benErr?.message ||
+            `No se pudo restaurar beneficiario a ${this.prestacionesCfg.estatusBeneficiarioActivo}.`;
+        }
+      }
+
+      this.loadPendingData();
+      if (advertenciaBeneficiario) {
+        this.utilService.AlertMini(
+          "top-end",
+          "warning",
+          `Finiquito reversado, pero no se actualizó beneficiario a 201: ${advertenciaBeneficiario}`,
+          5000,
+        );
+      } else {
+        this.utilService.AlertMini(
+          "top-end",
+          "success",
+          "Finiquito reversado exitosamente.",
+          2500,
+        );
+      }
+      this.modalService.dismissAll();
+    } catch (err: any) {
+      this.utilService.AlertMini(
+        "top-end",
+        "error",
+        err?.message || "No se pudo reversar el finiquito.",
+        4000,
+      );
+    } finally {
+      this.isProcessingAction = false;
+      this.cdr.markForCheck();
+    }
   }
 
   public solicitarFiniquito(): void {
+    this.actualizarBloqueoFiniquito();
+    if (this.finiquitoBloqueadoMotivo) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        this.finiquitoBloqueadoMotivo,
+        4000,
+      );
+      return;
+    }
+
     this.activeModalTab = "finiquito";
     this.observacion = "";
     this.montoDeuda = 0;
-    this.montoRecuperar = 0;
+    this.montoRecuperar = Number(
+      this.calculosData?.movimientos?.monto_recuperado_activo ??
+      this.calculosData?.base?.monto_recuperar ??
+      0,
+    );
     this.ajusteIntereses = 0;
     this.proyecto = "";
     this.unidadEjecutora = "";
+
+    const rawRetiro =
+      this.calculosData?.base?.f_retiro || this.calculosData?.f_retiro || "";
+    if (!this.fechaRetiro && rawRetiro && typeof rawRetiro === "string") {
+      const iso = rawRetiro.split("T")[0].trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+        this.fechaRetiro = iso;
+      }
+    }
 
     const cedula =
       this.militarData?.persona?.datobasico?.cedula ||
@@ -972,7 +2100,7 @@ export class FiniquitosComponent
     this.cdr.detectChanges();
     this.modalService.open(this.modalSolicitar, {
       centered: true,
-      size: "lg",
+      size: "xl",
       windowClass: "pastel-modal modal-finiquito-wide",
     });
   }
@@ -991,6 +2119,7 @@ export class FiniquitosComponent
     if (!cedula) return;
 
     this.isLoadingDirectiva = true;
+    this.calculoError = "";
     const payload = {
       funcion: environment.funcion.OBTENER_BENEFICIARIO_DIRECTIVA_ID,
       parametros: `${cedula}`,
@@ -1012,6 +2141,7 @@ export class FiniquitosComponent
             this.directivaData,
           );
 
+          this.actualizarBloqueoFiniquito();
           this.buscarInfoDirectivaCompleta(this.directivaId);
 
           // Si aún no se han disparado los cálculos de finiquito, iniciarlos
@@ -1026,16 +2156,43 @@ export class FiniquitosComponent
               .subscribe({
                 next: (calcRes) =>
                   console.log("Cálculos finiquito iniciados:", calcRes),
-                error: (calcErr) =>
-                  console.error("Error cálculos finiquito:", calcErr),
+                error: (calcErr) => {
+                  console.error("Error cálculos finiquito:", calcErr);
+                  this.calculoError =
+                    "No se pudieron iniciar los cálculos del beneficiario.";
+                  this.utilService.AlertMini(
+                    "top-end",
+                    "error",
+                    this.calculoError,
+                    4000,
+                  );
+                  this.cdr.markForCheck();
+                },
               });
           }
+        } else {
+          this.calculoError =
+            "No se encontró directiva de sueldo asignada para el beneficiario.";
+          this.utilService.AlertMini(
+            "top-end",
+            "warning",
+            this.calculoError,
+            4000,
+          );
         }
         this.isLoadingDirectiva = false;
         this.cdr.detectChanges();
       },
       error: (err) => {
         console.error("Error al obtener directiva del militar:", err);
+        this.calculoError =
+          "Ocurrió un error al consultar la directiva del beneficiario.";
+        this.utilService.AlertMini(
+          "top-end",
+          "error",
+          this.calculoError,
+          4000,
+        );
         this.isLoadingDirectiva = false;
         this.cdr.detectChanges();
       },
@@ -1055,7 +2212,7 @@ export class FiniquitosComponent
           this.cdr.detectChanges();
         }
       },
-      error: () => {},
+      error: () => { },
     });
   }
 
@@ -1083,11 +2240,7 @@ export class FiniquitosComponent
       "";
     const usrName = this.loginService.Usuario?.usuario || "SISTEMA";
 
-    const totalMonto =
-      this.montoNetoLiquidado ||
-      this.calculosData?.base?.asignacion_antiguedad ||
-      this.calculosData?.base?.depositado_en_banco ||
-      0;
+    const totalMonto = Number(this.montoNetoLiquidado);
 
     return {
       cedula_beneficiario: cedulaStr,
@@ -1103,7 +2256,10 @@ export class FiniquitosComponent
       fecha: fechaDate,
       observacion:
         this.observacion || "LIQUIDACIÓN DEFINITIVA DE PRESTACIONES SOCIALES",
-      tipo_id: 6,
+      tipo_id: this.prestacionesCfg.tipoOrdenPagoDefault,
+      movimiento_id: this.prestacionesCfg.finiquitoMovimientoCapital,
+      porcentaje: 100,
+      tipoan: 0,
       f_creacion: timestampStr,
       usr_creacion: usrName,
       f_ult_modificacion: timestampStr,
@@ -1113,55 +2269,374 @@ export class FiniquitosComponent
       proyecto: this.proyecto,
       unidad_ejecutora: this.unidadEjecutora,
       deuda: Number(this.montoDeuda) || 0,
+      monto_recuperar: Number(this.montoRecuperar) || 0,
       intereses: Number(this.ajusteIntereses) || 0,
       f_retiro: this.fechaRetiro || fechaDate,
     };
   }
 
-  public insertarFiniquito(): void {
-    const payload = {
-      valores: JSON.stringify(this.finiquitoData),
-      funcion: environment.funcion.INSERTAR_ORDEN,
-    };
+  public get esCausaMuerte(): boolean {
+    return this.motivoFiniquito === "CAUSA DE MUERTE / FALLECIMIENTO";
+  }
 
-    this.apiService.post("crud", payload).subscribe({
-      next: (res: any) => {
-        this.modalService.dismissAll();
-        alert("Finiquito procesado e insertado exitosamente.");
-        this.toggleView();
-        this.loadPendingData();
-      },
-      error: (err) => {
-        console.error("Error insertando finiquito:", err);
-        alert("Ocurrió un error al procesar el finiquito.");
-      },
+  public get herederosSeleccionados(): IHerederoFiniquito[] {
+    return this.herederosDistribucion.filter(
+      (h) => h.seleccionado && Number(h.porcentaje) > 0,
+    );
+  }
+
+  public get totalPorcentajeHerederos(): number {
+    const suma = this.herederosDistribucion
+      .filter((h) => h.seleccionado)
+      .reduce((acc, h) => acc + (Number(h.porcentaje) || 0), 0);
+    return Number(suma.toFixed(2));
+  }
+
+  public onMotivoFiniquitoChange(): void {
+    if (this.esCausaMuerte && this.herederosDistribucion.length === 0) {
+      this.cargarHerederosDesdeMilitar();
+    }
+  }
+
+  public cargarHerederosDesdeMilitar(): void {
+    const familiaresRaw = this.militarData?.familiar;
+    if (!Array.isArray(familiaresRaw) || familiaresRaw.length === 0) {
+      this.herederosDistribucion = [];
+      return;
+    }
+
+    const activos = familiaresRaw.filter((f: any) => {
+      const beneficioFalse =
+        f?.beneficio === false ||
+        String(f?.beneficio).toLowerCase() === "false" ||
+        f?.beneficio === 0;
+      return !beneficioFalse;
+    });
+
+    this.herederosDistribucion = activos
+      .map((f: any) => {
+        const db = f?.persona?.datobasico || f || {};
+        const ced = String(db.cedula || "").replace(/\D/g, "").trim();
+        const nombres = [
+          db.nombreprimero || db.nombres || "",
+          db.nombresegundo || "",
+        ]
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+        const apellidos = [
+          db.apellidoprimero || db.apellidos || "",
+          db.apellidosegundo || "",
+        ]
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+        const nombreCompleto =
+          (db.nombrecompleto || `${nombres} ${apellidos}`).trim() || "BENEFICIARIO";
+
+        const rawPar = String(f?.parentesco || "").trim().toUpperCase();
+        let grupoLegal: "CONYUGE" | "HIJOS" | "PADRES" | "OTROS" = "OTROS";
+        let parentescoLabel = rawPar || "FAMILIAR";
+
+        if (["EA", "CY", "ES", "CO", "CONYUGE", "ESPOSO", "ESPOSA"].includes(rawPar)) {
+          grupoLegal = "CONYUGE";
+          parentescoLabel = "CÓNYUGE";
+        } else if (["HJ", "HIJO", "HIJA"].includes(rawPar)) {
+          grupoLegal = "HIJOS";
+          parentescoLabel = "HIJO(A)";
+        } else if (["PD", "MD", "PA", "MA", "PADRE", "MADRE"].includes(rawPar)) {
+          grupoLegal = "PADRES";
+          parentescoLabel = rawPar === "MD" || rawPar === "MADRE" ? "MADRE" : "PADRE";
+        }
+
+        return {
+          cedula: ced,
+          nombres: nombres || nombreCompleto,
+          apellidos: apellidos,
+          nombreCompleto,
+          parentescoCodigo: rawPar,
+          parentescoLabel,
+          grupoLegal,
+          seleccionado: Boolean(ced),
+          porcentaje: 0,
+        } as IHerederoFiniquito;
+      })
+      .filter((h) => Boolean(h.cedula));
+
+    this.recalcularProrrateoHerederos();
+  }
+
+  /**
+   * Prorrateo legal conforme al Artículo 43 de la Ley Negro Primero:
+   * Cónyuge (60%), Hijos (20%), Padres (20%), con redistribución proporcional
+   * automática cuando algún grupo familiar está ausente.
+   */
+  public recalcularProrrateoHerederos(): void {
+    const seleccionados = this.herederosDistribucion.filter((h) => h.seleccionado);
+    this.herederosDistribucion.forEach((h) => {
+      if (!h.seleccionado) h.porcentaje = 0;
+    });
+    if (seleccionados.length === 0) return;
+
+    const conyuges = seleccionados.filter((h) => h.grupoLegal === "CONYUGE");
+    const hijos = seleccionados.filter((h) => h.grupoLegal === "HIJOS");
+    const padres = seleccionados.filter((h) => h.grupoLegal === "PADRES");
+    const otros = seleccionados.filter((h) => h.grupoLegal === "OTROS");
+
+    const pesoTotal =
+      (conyuges.length > 0 ? 60 : 0) +
+      (hijos.length > 0 ? 20 : 0) +
+      (padres.length > 0 ? 20 : 0);
+
+    if (pesoTotal > 0) {
+      const pctConyuge = conyuges.length > 0 ? (60 / pesoTotal) * 100 : 0;
+      const pctHijos = hijos.length > 0 ? (20 / pesoTotal) * 100 : 0;
+      const pctPadres = padres.length > 0 ? (20 / pesoTotal) * 100 : 0;
+
+      conyuges.forEach((h) => {
+        h.porcentaje = Number((pctConyuge / conyuges.length).toFixed(2));
+      });
+      hijos.forEach((h) => {
+        h.porcentaje = Number((pctHijos / hijos.length).toFixed(2));
+      });
+      padres.forEach((h) => {
+        h.porcentaje = Number((pctPadres / padres.length).toFixed(2));
+      });
+      otros.forEach((h) => {
+        h.porcentaje = 0;
+      });
+    } else {
+      const pctIgual = Number((100 / seleccionados.length).toFixed(2));
+      seleccionados.forEach((h) => {
+        h.porcentaje = pctIgual;
+      });
+    }
+
+    // Ajuste de redondeo en el último beneficiario con cuota > 0 para totalizar exactamente 100%
+    const activosConCuota = seleccionados.filter((h) => h.porcentaje > 0);
+    if (activosConCuota.length > 0) {
+      const suma = activosConCuota.reduce((acc, h) => acc + h.porcentaje, 0);
+      const diff = Number((100 - suma).toFixed(2));
+      if (diff !== 0) {
+        const ultimo = activosConCuota[activosConCuota.length - 1];
+        ultimo.porcentaje = Number((ultimo.porcentaje + diff).toFixed(2));
+      }
+    }
+  }
+
+  public getMontoHeredero(porcentaje: number): number {
+    return Number(
+      ((this.montoNetoLiquidado * (Number(porcentaje) || 0)) / 100).toFixed(2),
+    );
+  }
+
+  private insertarOrdenFiniquitoIndividual(orden: IFiniquito): Promise<any> {
+    return new Promise((resolve, reject) => {
+      const payload = {
+        valores: JSON.stringify(orden),
+        funcion: environment.funcion.INSERTAR_ORDEN,
+      };
+
+      this.apiService.post("crud", payload).subscribe({
+        next: (res: any) => {
+          const msj = String(res?.msj || "");
+          if (res?.tipo === 0 || /error|pq:|violates|exception/i.test(msj)) {
+            reject(
+              new Error(msj || "Ocurrió un error al procesar el finiquito."),
+            );
+            return;
+          }
+          resolve(res);
+        },
+        error: (err) => reject(err),
+      });
     });
   }
 
+  public async insertarFiniquito(): Promise<void> {
+    if (this.isProcessingAction) return;
+
+    if (!this.militarData) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "Debe consultar un militar antes de procesar el finiquito.",
+        3000,
+      );
+      return;
+    }
+
+    this.actualizarBloqueoFiniquito();
+    if (this.finiquitoBloqueadoMotivo) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        this.finiquitoBloqueadoMotivo,
+        4000,
+      );
+      return;
+    }
+
+    if (!this.calculosData) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "Los cálculos del beneficiario aún no están disponibles.",
+        3000,
+      );
+      return;
+    }
+
+    if (!this.motivoFiniquito || this.motivoFiniquito.trim() === "") {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "Debe seleccionar un motivo de finiquito.",
+        3000,
+      );
+      return;
+    }
+
+    if (
+      Number(this.montoDeuda) < 0 ||
+      Number(this.montoRecuperar) < 0 ||
+      Number(this.ajusteIntereses) < 0
+    ) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "Los valores de deuda, monto a recuperar e intereses no pueden ser negativos.",
+        3500,
+      );
+      return;
+    }
+
+    if (!this.montoNetoLiquidado || this.montoNetoLiquidado <= 0) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "El monto neto liquidado debe ser mayor a cero para procesar el finiquito.",
+        3500,
+      );
+      return;
+    }
+
+    const ordenesAInsertar: IFiniquito[] = [];
+    const baseOrden = this.finiquitoData;
+
+    if (this.esCausaMuerte && this.herederosDistribucion.length > 0) {
+      const seleccionados = this.herederosSeleccionados;
+      if (seleccionados.length === 0) {
+        this.utilService.AlertMini(
+          "top-end",
+          "warning",
+          "Seleccione al menos un heredero legal para distribuir la liquidación por Causa de Muerte.",
+          4000,
+        );
+        return;
+      }
+      if (Math.abs(this.totalPorcentajeHerederos - 100) > 0.01) {
+        this.utilService.AlertMini(
+          "top-end",
+          "warning",
+          `La distribución entre herederos debe sumar exactamente 100% (actual: ${this.totalPorcentajeHerederos}%).`,
+          4000,
+        );
+        return;
+      }
+
+      seleccionados.forEach((h) => {
+        const factor = h.porcentaje / 100;
+        ordenesAInsertar.push({
+          ...baseOrden,
+          cedula_beneficiario: h.cedula,
+          nombres_beneficiario: h.nombres,
+          apellidos_beneficiario: h.apellidos,
+          porcentaje: Math.round(h.porcentaje),
+          monto: this.getMontoHeredero(h.porcentaje),
+          deuda: Number(((baseOrden.deuda || 0) * factor).toFixed(2)),
+          monto_recuperar: Number(
+            ((baseOrden.monto_recuperar || 0) * factor).toFixed(2),
+          ),
+          intereses: Number(((baseOrden.intereses || 0) * factor).toFixed(2)),
+          observacion: `${baseOrden.observacion} [HEREDERO ${h.parentescoLabel} - ${h.porcentaje}%]`,
+        });
+      });
+    } else {
+      ordenesAInsertar.push(baseOrden);
+    }
+
+    this.isProcessingAction = true;
+    try {
+      for (const orden of ordenesAInsertar) {
+        await this.insertarOrdenFiniquitoIndividual(orden);
+      }
+      this.modalService.dismissAll();
+      this.utilService.AlertMini(
+        "top-end",
+        "success",
+        ordenesAInsertar.length > 1
+          ? `Finiquito prorrateado en ${ordenesAInsertar.length} órdenes de pago exitosamente.`
+          : "Finiquito procesado e insertado exitosamente.",
+        2800,
+      );
+      this.toggleView();
+      this.currentTabId = "101";
+      this.loadPendingData();
+    } catch (err: any) {
+      console.error("Error insertando finiquito:", err);
+      this.utilService.AlertMini(
+        "top-end",
+        "error",
+        err?.message || "Ocurrió un error al procesar el finiquito.",
+        4000,
+      );
+    } finally {
+      this.isProcessingAction = false;
+      this.cdr.markForCheck();
+    }
+  }
+
   private getComponentBadge(comp: string): string {
-    const c = comp.toUpperCase();
-    if (c.includes("EJÉRCITO") || c.includes("EJERCITO") || c.includes("EJ")) {
+    const code = this.normalizarCodigoComponente(comp);
+    if (code === "EJ") {
       return `<span class="badge badge-pill bg-success-soft text-success font-weight-600 px-3 py-1">EJÉRCITO</span>`;
     }
-    if (c.includes("ARMADA") || c.includes("AR")) {
+    if (code === "AR") {
       return `<span class="badge badge-pill bg-info-soft text-info font-weight-600 px-3 py-1">ARMADA</span>`;
     }
-    if (c.includes("AVIACIÓN") || c.includes("AVIACION") || c.includes("AM")) {
+    if (code === "AV") {
       return `<span class="badge badge-pill bg-primary-soft text-primary font-weight-600 px-3 py-1">AVIACIÓN</span>`;
     }
-    if (c.includes("GUARDIA") || c.includes("GN")) {
+    if (code === "GN") {
       return `<span class="badge badge-pill bg-warning-soft text-warning font-weight-600 px-3 py-1">GUARDIA</span>`;
     }
     return `<span class="badge badge-pill bg-secondary-soft text-secondary font-weight-600 px-3 py-1">${comp || "FANB"}</span>`;
   }
 
-  private getStatusBadge(status: string): string {
-    const s = status.toUpperCase();
-    if (s.includes("PROCESADO") || s.includes("APROBADO") || s === "100") {
-      return `<span class="badge badge-pill bg-emerald-soft text-emerald font-weight-bold px-3 py-1"><i class="fas fa-check-circle mr-1"></i> APROBADO</span>`;
+  private getStatusBadge(status: any): string {
+    const s = String(status ?? "").trim().toUpperCase();
+    if (
+      s.includes("REVERSAD") ||
+      s.includes("ANULAD") ||
+      s.includes("INACTIV") ||
+      s === "103" ||
+      s === "281"
+    ) {
+      return `<span class="badge badge-pill bg-warning-soft text-warning font-weight-bold px-3 py-1"><i class="fas fa-history mr-1"></i> REVERSADO</span>`;
     }
-    if (s.includes("RECHAZADO") || s === "102") {
+    if (s.includes("RECHAZAD") || s === "102") {
       return `<span class="badge badge-pill bg-danger-soft text-danger font-weight-bold px-3 py-1"><i class="fas fa-times-circle mr-1"></i> RECHAZADO</span>`;
+    }
+    if (
+      s.includes("PROCESAD") ||
+      s.includes("APROBAD") ||
+      s.includes("EJECUTAD") ||
+      s.includes("ACTIV") ||
+      s === "100" ||
+      s === "280"
+    ) {
+      return `<span class="badge badge-pill bg-emerald-soft text-emerald font-weight-bold px-3 py-1"><i class="fas fa-check-circle mr-1"></i> APROBADO</span>`;
     }
     return `<span class="badge badge-pill bg-amber-soft text-amber font-weight-bold px-3 py-1"><i class="fas fa-clock mr-1"></i> PENDIENTE</span>`;
   }

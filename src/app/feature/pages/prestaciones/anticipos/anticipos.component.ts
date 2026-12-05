@@ -40,6 +40,13 @@ export interface IAnticipo {
   motivo?: string;
   f_creacion?: string;
   f_ult_modificacion?: string;
+  partida?: string;
+  proyecto?: string;
+  unidad_ejecutora?: string;
+  deuda?: number;
+  monto_recuperar?: number;
+  intereses?: number;
+  f_retiro?: string;
 }
 
 export interface IMovimientoAnticipo {
@@ -805,7 +812,13 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
     this.apiService.post("crud", payload).subscribe({
       next: (data: any) => {
         if (data.Cuerpo && data.Cuerpo.length > 0) {
-          const rawData = data.Cuerpo;
+          const rawData = data.Cuerpo.filter(
+            (item: any) =>
+              item.movimiento_id === undefined ||
+              item.movimiento_id === null ||
+              Number(item.movimiento_id) ===
+                environment.prestaciones.anticipoMovimientoId,
+          );
 
           const mappedData = rawData.map((item: any) => {
             let fechaStr = item.fecha;
@@ -982,7 +995,10 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
 
   private cargarMovimientos(): void {
     this.prestacionesService
-      .consultarMovimientos(this.searchCedula, 5)
+      .consultarMovimientos(
+        this.searchCedula,
+        environment.prestaciones.anticipoMovimientoId,
+      )
       .subscribe({
         next: (data: any) => {
           if (data.Cuerpo && data.Cuerpo.length > 0) {
@@ -1281,14 +1297,16 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
 
     return {
       cedula: cedula,
-      tipo_movimiento: 5,
+      tipo_movimiento: environment.prestaciones.anticipoMovimientoId,
       monto: isNaN(montoNum) ? 0 : montoNum,
       monto_digital: isNaN(montoDigitalNum) ? 0 : montoDigitalNum,
       f_contable: fechaDate,
-      status_id: 100,
-      motivo_id: 1,
+      // 280 = MOVIMIENTO ACTIVO en public.status (100 es estado de ORDEN_PAGO).
+      status_id: environment.prestaciones.estatusMovimientoActivo,
+      motivo_id: environment.prestaciones.motivoMovimientoDefault,
       partida_id: 0,
-      codigo: String(militar?.codigo || orderId || "").trim(),
+      // El vínculo real con la orden es movimiento.codigo = orden_pago.id.
+      codigo: String(orderId || militar?.codigo || "").trim(),
       transaccion_id: 0,
       observaciones: observaciones,
       observ_ult_modificacion: observUltMod,
@@ -1401,14 +1419,19 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
     );
     try {
       if (orderId) {
-        await this.actualizarEstatus("103", orderId, obs);
+        await this.reversarMovimiento(orderId, obs);
       } else {
         console.warn(
           "ADVERTENCIA: No se detectó id_operacion para actualizar estatus.",
         );
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error("Error al reversar anticipo:", e);
+      Swal.fire({
+        icon: "error",
+        title: "No se pudo reversar el anticipo",
+        text: e?.message || "Ocurrió un error al reversar la orden.",
+      });
     } finally {
       this.isProcessingAction = false;
       this.modalService.dismissAll();
@@ -1416,6 +1439,20 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
   }
 
   public solicitarAnticipo(): void {
+    if (
+      Number(this.militarData?.status_id) ===
+      environment.prestaciones.estatusBeneficiarioFiniquito
+    ) {
+      Swal.fire({
+        icon: "warning",
+        title: `<span style="color: #1e293b; font-weight: 700; font-size: 1.25rem;">Beneficiario Finiquitado</span>`,
+        text: "El beneficiario ya posee estatus de Finiquito de Prestaciones (203) y no puede tramitar nuevos anticipos.",
+        confirmButtonText: "Entendido",
+        confirmButtonColor: "#598c89",
+      });
+      return;
+    }
+
     if (this.timerValidacionMonto) {
       clearTimeout(this.timerValidacionMonto);
       this.timerValidacionMonto = null;
@@ -1550,16 +1587,23 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
       status_id: 101,
       monto: Number(this.montoAnticipo || 0),
       apellidos_beneficiario: apellidos,
-      movimiento_id: 5,
+      movimiento_id: environment.prestaciones.anticipoMovimientoId,
       observ_ult_modificacion: "",
       autoriza: "",
-      tipo_id: 1,
+      tipo_id: environment.prestaciones.tipoOrdenPagoDefault,
       nombres_beneficiario: nombres,
       tipoan: 1,
       revision: "",
       motivo: motivoTexto,
       f_creacion: timestampStr,
       f_ult_modificacion: timestampStr,
+      partida: "",
+      proyecto: "",
+      unidad_ejecutora: "",
+      deuda: 0,
+      monto_recuperar: 0,
+      intereses: 0,
+      f_retiro: "1900-01-01",
     };
   }
 
@@ -1569,6 +1613,20 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
         icon: "error",
         title: "Datos Faltantes",
         text: "No se han cargado los datos del militar.",
+        confirmButtonColor: "#598c89",
+      });
+      return;
+    }
+
+    if (
+      Number(this.militarData?.status_id) ===
+      environment.prestaciones.estatusBeneficiarioFiniquito
+    ) {
+      Swal.fire({
+        icon: "warning",
+        title: `<span style="color: #1e293b; font-weight: 700; font-size: 1.25rem;">Beneficiario Finiquitado</span>`,
+        text: "El beneficiario ya posee estatus de Finiquito de Prestaciones (203) y no puede tramitar nuevos anticipos.",
+        confirmButtonText: "Entendido",
         confirmButtonColor: "#598c89",
       });
       return;
@@ -1716,6 +1774,68 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
     } else {
       return `<span class="badge bg-light text-muted border px-2 py-1 shadow-sm font-weight-600">${estatus}</span>`;
     }
+  }
+
+  /**
+   * Reversa de forma atómica la orden de pago y su movimiento en PACE.
+   * La función IPSFA_RMovimientos inserta el movimiento de reverso, crea la
+   * relación movimiento_01/movimiento_02 y actualiza la orden a 103 en una
+   * sola sentencia SQL. Evita el estado inconsistente orden=103 / movimiento=100.
+   *
+   * @param id ID de la orden a reversar
+   * @param observacion Motivo de la reversión (sin comas para no romper los parámetros)
+   */
+  public reversarMovimiento(id: string, observacion: string): Promise<any> {
+    return new Promise((resolve, reject) => {
+      const ordenId = String(id || "").replace(/,/g, "").trim();
+      if (!ordenId) {
+        reject(new Error("No se identificó la orden a reversar."));
+        return;
+      }
+
+      const usuario = String(
+        this.loginService.Usuario?.usuario ||
+        this.loginService.Usuario?.login ||
+        "SYSTEM",
+      )
+        .replace(/,/g, " ")
+        .trim();
+      const obs =
+        (observacion || "").replace(/[,;]/g, " ").trim() || "REVERSADO";
+
+      this.xAPI = {} as IAPICore;
+      this.xAPI.funcion = environment.funcion.REVERSAR_MOVIMIENTOS;
+      this.xAPI.parametros = `${ordenId},${obs},${usuario}`;
+
+      this.apiService.post("crud", this.xAPI).subscribe({
+        next: (data: any) => {
+          const msj = String(data?.msj || "");
+          if (data?.tipo === 0 || /error|pq:|violates|exception/i.test(msj)) {
+            console.error("Error de servidor al reversar anticipo:", data);
+            reject(new Error(msj || "Error al reversar la orden."));
+            return;
+          }
+
+          const fila = Array.isArray(data?.Cuerpo) ? data.Cuerpo[0] : null;
+          if (!fila?.orden_id) {
+            reject(
+              new Error(
+                "La orden no está en estado 100 o no tiene movimientos reversables.",
+              ),
+            );
+            return;
+          }
+
+          console.log("Reversión atómica de anticipo completada:", fila);
+          this.loadPendingData();
+          resolve(data);
+        },
+        error: (err: any) => {
+          console.error("Error al reversar movimiento de anticipo:", err);
+          reject(err);
+        },
+      });
+    });
   }
 
   /**
