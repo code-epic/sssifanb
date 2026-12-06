@@ -70,5 +70,10 @@ export const environment = {
     finiquitoMovimientoDeuda: 15,
     finiquitoMovimientoRecuperacion: 16,
     finiquitoMovimientoIdsPermitidos: [9, 10, 12, 13, 14, 15, 16],
+    embargoMovimientoId: 6,
+    medidaEstatusActivo: 220,
+    medidaEstatusInactivo: 221,
+    medidaEstatusSuspendida: 222,
+    medidaEstatusEjecutada: 223,
   },
 };
