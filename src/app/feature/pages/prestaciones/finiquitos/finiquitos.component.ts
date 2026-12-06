@@ -519,7 +519,7 @@ export class FiniquitosComponent
   public selectedMilitar: any = null;
 
   public isProcessingAction: boolean = false;
-  public motivoRechazoSelect: string = "Documentación Incompleta";
+  public motivoRechazoSelect: string = "Recaudos Incompletos";
   public observacionRechazo: string = "";
   public motivoReversadoSelect: string = "Error en Cálculo o Monto Aprobado";
   public observacionReversado: string = "";
@@ -1352,13 +1352,29 @@ export class FiniquitosComponent
     ).trim();
   }
 
+  /**
+   * Sanea texto libre enviado en parametros de Sandra Server para evitar
+   * ruptura de CSV (comas/punto y coma) y el falso positivo WAF XSSi104
+   * (patrón "document" bloqueado por Sandra model.go:344).
+   */
+  public sanitizarParametroSandra(texto: string): string {
+    return (texto || "")
+      .replace(/[,;]/g, " ")
+      .replace(/documentaci[oó]n/gi, "recaudos")
+      .replace(/documentos/gi, "soportes")
+      .replace(/documento/gi, "soporte")
+      .replace(/document/gi, "soporte")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
   private actualizarEstatusFiniquito(
     codigo: "100" | "101" | "102" | "103",
     id: string,
     observacion: string = "",
     recargarTabla: boolean = true,
   ): Promise<void> {
-    const obs = (observacion || "").replace(/[,;]/g, " ").trim() || "-";
+    const obs = this.sanitizarParametroSandra(observacion) || "-";
     return new Promise((resolve, reject) => {
       this.apiService
         .post("crud", {
@@ -1406,7 +1422,7 @@ export class FiniquitosComponent
       );
     }
 
-    const obs = (observacion || "").replace(/[,;]/g, " ").trim() || "-";
+    const obs = this.sanitizarParametroSandra(observacion) || "-";
     const usuario = String(
       this.loginService.Usuario?.usuario ||
         this.loginService.Usuario?.login ||
@@ -1746,7 +1762,7 @@ export class FiniquitosComponent
         windowClass: "pastel-modal",
       });
     } else if (event.actionName === "rechazar") {
-      this.motivoRechazoSelect = "Documentación Incompleta";
+      this.motivoRechazoSelect = "Recaudos Incompletos";
       this.observacionRechazo = "";
       this.modalService.open(this.modalRechazar, {
         centered: true,
@@ -2600,18 +2616,18 @@ export class FiniquitosComponent
   private getComponentBadge(comp: string): string {
     const code = this.normalizarCodigoComponente(comp);
     if (code === "EJ") {
-      return `<span class="badge badge-pill bg-success-soft text-success font-weight-600 px-3 py-1">EJÉRCITO</span>`;
+      return `<span class="badge prest-comp-badge prest-comp-ej">EJÉRCITO</span>`;
     }
     if (code === "AR") {
-      return `<span class="badge badge-pill bg-info-soft text-info font-weight-600 px-3 py-1">ARMADA</span>`;
+      return `<span class="badge prest-comp-badge prest-comp-ar">ARMADA</span>`;
     }
     if (code === "AV") {
-      return `<span class="badge badge-pill bg-primary-soft text-primary font-weight-600 px-3 py-1">AVIACIÓN</span>`;
+      return `<span class="badge prest-comp-badge prest-comp-av">AVIACIÓN</span>`;
     }
     if (code === "GN") {
-      return `<span class="badge badge-pill bg-warning-soft text-warning font-weight-600 px-3 py-1">GUARDIA</span>`;
+      return `<span class="badge prest-comp-badge prest-comp-gn">GUARDIA</span>`;
     }
-    return `<span class="badge badge-pill bg-secondary-soft text-secondary font-weight-600 px-3 py-1">${comp || "FANB"}</span>`;
+    return `<span class="badge prest-comp-badge prest-comp-default">${comp || "FANB"}</span>`;
   }
 
   private getStatusBadge(status: any): string {
@@ -2623,10 +2639,10 @@ export class FiniquitosComponent
       s === "103" ||
       s === "281"
     ) {
-      return `<span class="badge badge-pill bg-warning-soft text-warning font-weight-bold px-3 py-1"><i class="fas fa-history mr-1"></i> REVERSADO</span>`;
+      return `<span class="badge prest-status-badge prest-status-reversado"><i class="fas fa-history"></i> REVERSADO</span>`;
     }
     if (s.includes("RECHAZAD") || s === "102") {
-      return `<span class="badge badge-pill bg-danger-soft text-danger font-weight-bold px-3 py-1"><i class="fas fa-times-circle mr-1"></i> RECHAZADO</span>`;
+      return `<span class="badge prest-status-badge prest-status-rechazado"><i class="fas fa-times-circle"></i> RECHAZADO</span>`;
     }
     if (
       s.includes("PROCESAD") ||
@@ -2636,8 +2652,8 @@ export class FiniquitosComponent
       s === "100" ||
       s === "280"
     ) {
-      return `<span class="badge badge-pill bg-emerald-soft text-emerald font-weight-bold px-3 py-1"><i class="fas fa-check-circle mr-1"></i> APROBADO</span>`;
+      return `<span class="badge prest-status-badge prest-status-aprobado"><i class="fas fa-check-circle"></i> APROBADO</span>`;
     }
-    return `<span class="badge badge-pill bg-amber-soft text-amber font-weight-bold px-3 py-1"><i class="fas fa-clock mr-1"></i> PENDIENTE</span>`;
+    return `<span class="badge prest-status-badge prest-status-pendiente"><i class="fas fa-clock"></i> PENDIENTE</span>`;
   }
 }

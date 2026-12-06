@@ -10,10 +10,9 @@
             <i class="fas fa-plus"></i>
         </button>
         <button *ngIf="currentTabId === '100'" 
-            class="btn shadow-sm mr-2 fade-in tooltip-action d-inline-flex align-items-center font-weight-bold px-3 py-2 transition-all" 
-            style="border-radius: 12px; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: white; border: none; font-size: 0.82rem; height: 38px; line-height: 1;"
+            class="btn btn-carta-banco-pill mr-2 fade-in tooltip-action" 
             (click)="generarCartaBanco()" ngbTooltip="Generar Carta a Banco (Memorándum)">
-            <i class="fas fa-file-pdf mr-2" style="font-size: 0.95rem;"></i> Carta a Banco
+            <i class="fas fa-file-pdf"></i> Carta a Banco
         </button>
         <button class="btn btn-pastel-icon-circle fade-in tooltip-action btn-csv-emerald" 
             (click)="mostrarConfirmacionCSV()" ngbTooltip="Exportar CSV">
@@ -27,10 +26,10 @@
             <label>Rango de Fechas</label>
             <div class="row align-items-center">
                 <div class="col-6 pr-2">
-                    <app-pastel-datepicker [(ngModel)]="fechaDesde" iconClass="fas fa-calendar-alt"></app-pastel-datepicker>
+                    <app-pastel-datepicker class="prest-datepicker" [(ngModel)]="fechaDesde" iconClass="fas fa-calendar-alt"></app-pastel-datepicker>
                 </div>
                 <div class="col-6 pl-2">
-                    <app-pastel-datepicker [(ngModel)]="fechaHasta" iconClass="fas fa-calendar-check"></app-pastel-datepicker>
+                    <app-pastel-datepicker class="prest-datepicker" [(ngModel)]="fechaHasta" iconClass="fas fa-calendar-check"></app-pastel-datepicker>
                 </div>
             </div>
         </div>
@@ -60,17 +59,14 @@
             </div>
         </div> -->
 
-        <div class="d-flex align-items-center justify-content-end mt-4 pt-2" style="border-top: 1px solid #f1f5f9;">
-            <button class="btn btn-light shadow-sm font-weight-bold px-4 mr-2" 
-                style="border-radius: 8px; font-size: 0.85rem; padding: 0.5rem; color: #64748b;" 
+        <div class="d-flex align-items-center justify-content-end mt-4 pt-3" style="border-top: 1px solid #f1f5f9;">
+            <button class="btn btn-filter-cancel mr-2"
                 (click)="mailboxLayout.filterDropdown.close()">
                 Cancelar
             </button>
-            <button class="btn font-weight-bold shadow-sm transition-all px-4"
-                style="background-color: #598c89; color: white; border-radius: 8px; font-size: 0.85rem; padding: 0.5rem;"
-                onmouseover="this.style.transform='translateY(-1px)'"
-                onmouseout="this.style.transform='translateY(0)'"
-                (click)="mailboxLayout.filterDropdown.close(); loadPendingData()">Aplicar Filtros
+            <button class="btn btn-filter-apply"
+                (click)="mailboxLayout.filterDropdown.close(); loadPendingData()">
+                Aplicar Filtros
             </button>
         </div>
     </ng-container>
@@ -96,9 +92,8 @@
     <!-- HEADER VOLVER -->
     <div class="d-flex justify-content-between align-items-center mb-4 mt-2 px-2">
         <h4 class="mb-0 text-dark font-weight-bold" style="letter-spacing: -0.5px;">Gestión de Anticipos</h4>
-        <button class="btn shadow-sm font-weight-600 px-4 rounded-pill bg-white border text-dark"
-            style="border-color: #cbd5e1 !important;" (click)="toggleView()">
-            <i class="fas fa-arrow-left mr-2" style="color: #5eaaa8;"></i> Volver a Bandeja
+        <button class="btn btn-volver-bandeja" (click)="toggleView()">
+            <i class="fas fa-arrow-left mr-2"></i> Volver a Bandeja
         </button>
     </div>
 
@@ -115,8 +110,7 @@
                     </span></div>
                     <input type="text" class="form-control" name="searchCedula" placeholder="Ej. 12345678" [(ngModel)]="searchCedula" (keyup.enter)="buscarMilitar()">
                     <div class="input-group-append p-1">
-                        <button class="btn btn-header-action teal shadow-none m-0 d-flex align-items-center justify-content-center" 
-                            style="border-radius: 6px; padding: 0 1.2rem; height: 100%; border: none;" type="button" (click)="buscarMilitar()">
+                        <button class="btn btn-search-inline m-0" type="button" (click)="buscarMilitar()">
                             <i class="fas fa-search m-0" style="font-size: 0.9rem;"></i>
                         </button>
                     </div>
@@ -152,7 +146,7 @@
         <div class="col-md-3">
             <div class="modern-form-group mb-0">
                 <label>Fecha de Ingreso</label>
-                <app-pastel-datepicker [ngModel]="militarData?.fingreso"
+                <app-pastel-datepicker class="prest-datepicker prest-datepicker-readonly" [ngModel]="militarData?.fingreso"
                     iconClass="fas fa-calendar-check"></app-pastel-datepicker>
             </div>
         </div>
@@ -181,9 +175,9 @@
 
 
     <div class="text-right mt-5 mb-4 px-3" *ngIf="militarData">
-        <button class="btn btn-header-action teal shadow-sm px-5" (click)="solicitarAnticipo()" [disabled]="!calculosData">
-            <i class="fas fa-check-circle mr-2" *ngIf="calculosData"></i>
-            <i class="fas fa-spinner fa-spin mr-2" *ngIf="!calculosData"></i>
+        <button class="btn btn-header-action teal px-5" (click)="solicitarAnticipo()" [disabled]="!calculosData">
+            <i class="fas fa-check-circle" *ngIf="calculosData"></i>
+            <i class="fas fa-spinner fa-spin" *ngIf="!calculosData"></i>
             {{ calculosData ? 'Solicitar Anticipo' : 'Generando Cálculos...' }}
         </button>
     </div>
@@ -211,21 +205,21 @@
 
 <!-- Modal: CSV -->
 <ng-template #modalCSV let-modal>
-    <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-        <div class="modal-body p-5 text-center bg-white">
-            <div class="icon-confirm-pulse" style="background-color: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2);">
+    <div class="modal-content prest-modal-card shadow-lg">
+        <div class="modal-body p-4 p-md-5 text-center bg-white">
+            <div class="icon-confirm-pulse emerald">
                 <i class="fas fa-file-excel"></i>
             </div>
             <h4 class="font-weight-bold text-dark mb-2">¿Exportar a CSV?</h4>
-            <p class="text-muted font-weight-500 mb-5" style="font-size: 0.95rem;">
+            <p class="text-muted font-weight-500 mb-4" style="font-size: 0.94rem;">
                 ¿Desea generar y descargar el listado de Anticipos Pendientes en formato CSV para su análisis?
             </p>
-            <div class="d-flex justify-content-center align-items-center">
-                <button type="button" class="btn-header-action gray mr-3 shadow-none w-100" (click)="modal.dismiss()">
+            <div class="d-flex justify-content-center align-items-center mt-4" style="gap: 0.75rem;">
+                <button type="button" class="btn-header-action gray w-100" (click)="modal.dismiss()">
                     Cancelar
                 </button>
-                <button type="button" class="btn-header-action shadow-none w-100" style="background-color: #f1fdf6; color: #10b981; border: 1px solid #d1fae5;" (click)="confirmarCSV()">
-                    Generar CSV
+                <button type="button" class="btn-header-action emerald w-100" (click)="confirmarCSV()">
+                    <i class="fas fa-download"></i> Generar CSV
                 </button>
             </div>
         </div>
@@ -234,21 +228,22 @@
 
 <!-- Modal: Aprobar Documento (Pastel Premium Style) -->
 <ng-template #modalAprobar let-modal>
-    <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-        <div class="modal-body p-5 text-center bg-white">
+    <div class="modal-content prest-modal-card shadow-lg">
+        <div class="modal-body p-4 p-md-5 text-center bg-white">
             <div class="icon-confirm-pulse teal">
                 <i class="fas fa-check-double"></i>
             </div>
             <h4 class="font-weight-bold text-dark mb-2">¿Aprobar Anticipo?</h4>
-            <p class="text-muted font-weight-500 mb-5" style="font-size: 0.95rem;">
+            <p class="text-muted font-weight-500 mb-4" style="font-size: 0.94rem;">
                 ¿Está seguro que desea aprobar el anticipo de <strong>{{ selectedMilitar?.nombre }}</strong>? Esta acción actualizará el estatus formalmente a <strong>EJECUTADA / APROBADO (100)</strong>.
             </p>
-            <div class="d-flex justify-content-center align-items-center">
-                <button type="button" class="btn-header-action gray mr-3 shadow-none w-100" (click)="modal.dismiss()">
+            <div class="d-flex justify-content-center align-items-center mt-4" style="gap: 0.75rem;">
+                <button type="button" class="btn-header-action gray w-100" (click)="modal.dismiss()">
                     Cancelar
                 </button>
-                <button type="button" class="btn-header-action teal shadow-none w-100" [disabled]="isProcessingAction" (click)="confirmarAprobacion()">
-                    <i *ngIf="isProcessingAction" class="fas fa-spinner fa-spin mr-2"></i>
+                <button type="button" class="btn-header-action teal w-100" [disabled]="isProcessingAction" (click)="confirmarAprobacion()">
+                    <i *ngIf="isProcessingAction" class="fas fa-spinner fa-spin"></i>
+                    <i *ngIf="!isProcessingAction" class="fas fa-check"></i>
                     Confirmar
                 </button>
             </div>
@@ -258,18 +253,18 @@
 
 <!-- Modal: Rechazar Documento (Pastel Premium Style) -->
 <ng-template #modalRechazar let-modal>
-    <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-        <div class="modal-body p-5 text-center bg-white">
+    <div class="modal-content prest-modal-card shadow-lg">
+        <div class="modal-body p-4 p-md-5 text-center bg-white">
             <div class="icon-confirm-pulse red">
                 <i class="fas fa-times"></i>
             </div>
             <h4 class="font-weight-bold text-dark mb-2">¿Rechazar Anticipo?</h4>
-            <p class="text-muted font-weight-500 mb-4" style="font-size: 0.95rem;">
+            <p class="text-muted font-weight-500 mb-4" style="font-size: 0.94rem;">
                 Se dispone a rechazar el anticipo de <strong>{{ selectedMilitar?.nombre }}</strong>. Se actualizará el estatus formalmente a <strong>RECHAZADA (102)</strong>.
             </p>
             
             <!-- Observación Actual (si existe en la orden) -->
-            <div *ngIf="selectedMilitar?.observacion || selectedMilitar?.motivo" class="p-3 mb-3 text-left border rounded-12" style="background: #f8fafc; border-color: #e2e8f0 !important; border-radius: 12px;">
+            <div *ngIf="selectedMilitar?.observacion || selectedMilitar?.motivo" class="prest-modal-obs-box">
                 <span class="text-muted small font-weight-bold d-block mb-1 text-uppercase" style="letter-spacing: 0.5px;">Observación / Motivo Actual</span>
                 <span class="text-dark font-weight-500 small d-block">{{ selectedMilitar?.observacion || selectedMilitar?.motivo }}</span>
             </div>
@@ -277,8 +272,11 @@
             <div class="modern-form-group mb-3 text-left">
                 <label class="text-danger font-weight-bold" style="font-size: 0.8rem; letter-spacing: 0.5px;">MOTIVO DE RECHAZO *</label>
                 <div class="input-group">
+                    <div class="input-group-prepend">
+                        <span class="input-group-text"><i class="fas fa-list-ul"></i></span>
+                    </div>
                     <select class="form-control text-dark font-weight-500" [(ngModel)]="motivoRechazoSelect">
-                        <option value="Documentación Incompleta">Documentación Incompleta</option>
+                        <option value="Recaudos Incompletos">Recaudos Incompletos</option>
                         <option value="Monto Excede Disponibilidad">Monto Excede Disponibilidad</option>
                         <option value="Medida Judicial Impedimento">Medida Judicial Impedimento</option>
                         <option value="Solicitud Duplicada">Solicitud Duplicada</option>
@@ -289,17 +287,19 @@
 
             <div class="modern-form-group mb-4 text-left">
                 <label class="text-muted font-weight-bold" style="font-size: 0.8rem; letter-spacing: 0.5px;">OBSERVACIONES / DETALLES</label>
-                <textarea class="form-control border shadow-none" rows="2" [(ngModel)]="observacionRechazo"
-                    placeholder="Describa el motivo detalladamente..."
-                    style="border-radius: 12px; border-color: #e2e8f0 !important; border-width: 1.5px !important; resize: none; font-size: 0.9rem; padding: 0.75rem; color: #475569;"></textarea>
+                <div class="input-group">
+                    <textarea class="form-control prest-textarea" rows="2" [(ngModel)]="observacionRechazo"
+                        placeholder="Describa el motivo detalladamente..."></textarea>
+                </div>
             </div>
 
-            <div class="d-flex justify-content-center align-items-center">
-                <button type="button" class="btn-header-action gray mr-3 shadow-none w-100" (click)="modal.dismiss()">
+            <div class="d-flex justify-content-center align-items-center" style="gap: 0.75rem;">
+                <button type="button" class="btn-header-action gray w-100" (click)="modal.dismiss()">
                     Cancelar
                 </button>
-                <button type="button" class="btn-header-action red shadow-none w-100" [disabled]="isProcessingAction" (click)="confirmarRechazo()">
-                    <i *ngIf="isProcessingAction" class="fas fa-spinner fa-spin mr-2"></i>
+                <button type="button" class="btn-header-action red w-100" [disabled]="isProcessingAction" (click)="confirmarRechazo()">
+                    <i *ngIf="isProcessingAction" class="fas fa-spinner fa-spin"></i>
+                    <i *ngIf="!isProcessingAction" class="fas fa-times"></i>
                     Rechazar
                 </button>
             </div>
@@ -309,18 +309,18 @@
 
 <!-- Modal: Reversar Documento -->
 <ng-template #modalReversar let-modal>
-    <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-        <div class="modal-body p-5 text-center bg-white">
+    <div class="modal-content prest-modal-card shadow-lg">
+        <div class="modal-body p-4 p-md-5 text-center bg-white">
             <div class="icon-confirm-pulse amber">
                 <i class="fas fa-history"></i>
             </div>
             <h4 class="font-weight-bold text-dark mb-2">¿Reversar Anticipo Aprobado?</h4>
-            <p class="text-muted font-weight-500 mb-4" style="font-size: 0.95rem;">
+            <p class="text-muted font-weight-500 mb-4" style="font-size: 0.94rem;">
                 Se dispone a reversar la orden aprobada de <strong>{{ selectedMilitar?.nombre }}</strong>. Se actualizará el estatus formalmente a <strong>REVERSADA (103)</strong>.
             </p>
             
             <!-- Observación Actual (si existe en la orden) -->
-            <div *ngIf="selectedMilitar?.observacion || selectedMilitar?.motivo" class="p-3 mb-3 text-left border rounded-12" style="background: #f8fafc; border-color: #e2e8f0 !important; border-radius: 12px;">
+            <div *ngIf="selectedMilitar?.observacion || selectedMilitar?.motivo" class="prest-modal-obs-box">
                 <span class="text-muted small font-weight-bold d-block mb-1 text-uppercase" style="letter-spacing: 0.5px;">Observación / Motivo Actual</span>
                 <span class="text-dark font-weight-500 small d-block">{{ selectedMilitar?.observacion || selectedMilitar?.motivo }}</span>
             </div>
@@ -328,6 +328,9 @@
             <div class="modern-form-group mb-3 text-left">
                 <label class="text-amber font-weight-bold" style="font-size: 0.8rem; letter-spacing: 0.5px;">MOTIVO DE REVERSIÓN *</label>
                 <div class="input-group">
+                    <div class="input-group-prepend">
+                        <span class="input-group-text"><i class="fas fa-list-ul"></i></span>
+                    </div>
                     <select class="form-control text-dark font-weight-500" [(ngModel)]="motivoReversadoSelect">
                         <option value="Error en Cálculo o Monto Aprobado">Error en Cálculo o Monto Aprobado</option>
                         <option value="Solicitud de Anulación por el Afiliado">Solicitud de Anulación por el Afiliado</option>
@@ -340,17 +343,19 @@
 
             <div class="modern-form-group mb-4 text-left">
                 <label class="text-muted font-weight-bold" style="font-size: 0.8rem; letter-spacing: 0.5px;">OBSERVACIONES / DETALLES</label>
-                <textarea class="form-control border shadow-none" rows="2" [(ngModel)]="observacionReversado"
-                    placeholder="Describa el motivo de la reversión formal..."
-                    style="border-radius: 12px; border-color: #e2e8f0 !important; border-width: 1.5px !important; resize: none; font-size: 0.9rem; padding: 0.75rem; color: #475569;"></textarea>
+                <div class="input-group">
+                    <textarea class="form-control prest-textarea" rows="2" [(ngModel)]="observacionReversado"
+                        placeholder="Describa el motivo de la reversión formal..."></textarea>
+                </div>
             </div>
 
-            <div class="d-flex justify-content-center align-items-center">
-                <button type="button" class="btn-header-action gray mr-3 shadow-none w-100" (click)="modal.dismiss()">
+            <div class="d-flex justify-content-center align-items-center" style="gap: 0.75rem;">
+                <button type="button" class="btn-header-action gray w-100" (click)="modal.dismiss()">
                     Cancelar
                 </button>
-                <button type="button" class="btn-header-action amber shadow-none w-100" [disabled]="isProcessingAction" (click)="confirmarReversar()">
-                    <i *ngIf="isProcessingAction" class="fas fa-spinner fa-spin mr-2"></i>
+                <button type="button" class="btn-header-action amber w-100" [disabled]="isProcessingAction" (click)="confirmarReversar()">
+                    <i *ngIf="isProcessingAction" class="fas fa-spinner fa-spin"></i>
+                    <i *ngIf="!isProcessingAction" class="fas fa-history"></i>
                     Reversar Anticipo
                 </button>
             </div>
@@ -360,40 +365,41 @@
 
 <!-- Modal: Confirmar y Detallar Nuevo Anticipo -->
 <ng-template #modalSolicitar let-modal>
-    <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+    <div class="modal-content prest-modal-card shadow-lg">
         <!-- Encabezado con Ícono y Título -->
-        <div class="modal-body p-4 bg-white">
-            <div class="d-flex align-items-center mb-3 pb-2" style="border-bottom: 1px solid #f1f5f9;">
-                <div class="icon-circle shadow-sm rounded-circle d-flex align-items-center justify-content-center text-white mr-3"
-                    style="width: 48px; height: 48px; min-width: 48px; background: linear-gradient(135deg, #5eaaa8 0%, #4a8b89 100%);">
-                    <i class="fas fa-hand-holding-usd text-lg"></i>
+        <div class="modal-header prest-modal-header">
+            <div class="d-flex align-items-center">
+                <div class="prest-modal-icon mr-3">
+                    <i class="fas fa-hand-holding-usd"></i>
                 </div>
-                <div class="w-100">
-                    <h5 class="mb-0 text-dark font-weight-bold" style="font-size: 1.15rem;">Determinar Nuevo Anticipo</h5>
-                    <small class="text-muted d-block mt-0" style="font-size: 0.8rem;">Cálculo y procesamiento formal de prestaciones sociales</small>
+                <div>
+                    <h5 class="mb-0 text-dark font-weight-bold" style="font-size: 1.18rem;">Determinar Nuevo Anticipo</h5>
+                    <small class="text-muted d-block mt-0" style="font-size: 0.82rem;">Cálculo y procesamiento formal de prestaciones sociales</small>
                 </div>
-                <button type="button" class="close ml-auto m-0 p-0 text-muted shadow-none h-100 d-flex align-items-start" aria-label="Close" (click)="modal.dismiss()" style="outline: none;">
-                    <span aria-hidden="true" style="font-size: 1.75rem;">&times;</span>
-                </button>
             </div>
+            <button type="button" class="prest-modal-close" aria-label="Close" (click)="modal.dismiss()">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
 
+        <div class="modal-body p-4 bg-white">
             <!-- Ficha Elegante del Afiliado y Saldo Disponible -->
-            <div class="p-3 mb-4 rounded-12 shadow-sm" style="background: linear-gradient(135deg, #f8fafc 0%, #edf7f6 100%); border: 1px solid #e2e8f0; border-left: 5px solid #598c89; border-radius: 14px;">
+            <div class="militar-modal-card mb-4">
                 <div class="row align-items-center">
                     <!-- Datos del Afiliado: Nombre, Cédula, Grado, Componente -->
                     <div class="col-md-7 border-right-md pr-md-3">
-                        <div class="d-flex flex-wrap align-items-center mb-2">
-                            <span class="badge badge-pill bg-white text-dark border font-weight-bold px-2 py-1 mr-2 mb-1 shadow-xs" style="font-size: 0.82rem;">
-                                <i class="fas fa-id-card text-primary mr-1"></i> {{ militarCedula }}
+                        <div class="prest-info-pills mb-2">
+                            <span class="prest-pill prest-pill-cedula">
+                                <i class="fas fa-id-card"></i> {{ militarCedula }}
                             </span>
-                            <span *ngIf="militarGrado" class="badge badge-pill font-weight-600 px-2 py-1 mr-2 mb-1 shadow-xs" style="background-color: #f1f5f9; color: #334155; font-size: 0.78rem;">
-                                <i class="fas fa-star text-warning mr-1"></i> {{ militarGrado }}
+                            <span *ngIf="militarGrado" class="prest-pill prest-pill-grado">
+                                <i class="fas fa-star"></i> {{ militarGrado }}
                             </span>
-                            <span *ngIf="militarComponente" class="badge badge-pill font-weight-bold px-2 py-1 mb-1 shadow-xs" style="background-color: #e0f2fe; color: #0369a1; font-size: 0.78rem;">
-                                <i class="fas fa-shield-alt mr-1"></i> {{ militarComponente }}
+                            <span *ngIf="militarComponente" class="prest-pill prest-pill-comp">
+                                <i class="fas fa-shield-alt"></i> {{ militarComponente }}
                             </span>
                         </div>
-                        <h4 class="mb-0 text-dark font-weight-bold text-truncate" style="font-size: 1.15rem; letter-spacing: -0.2px;">
+                        <h4 class="mb-0 text-dark font-weight-bold text-truncate" style="font-size: 1.14rem; letter-spacing: -0.2px;">
                             {{ militarNombreCompleto }}
                         </h4>
                     </div>
@@ -507,18 +513,14 @@
                             <span>Cálculo por Porcentaje (%)</span>
                             <span class="text-muted font-weight-normal" style="font-size: 0.78rem;">Tope: 75%</span>
                         </label>
-                        <div class="input-group shadow-sm" 
-                            [style.border-color]="porcentajeAnticipo > 75 ? '#f87171' : '#e2e8f0'"
-                            [style.background-color]="porcentajeAnticipo > 75 ? '#fef2f2' : '#f8fafc'"
-                            style="border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; transition: all 0.25s ease;">
+                        <div class="input-group calc-input-group" [class.calc-input-invalid]="porcentajeAnticipo > 75">
                             <input type="number" class="form-control font-weight-bold bg-transparent" placeholder="0" min="0" max="75" step="1"
-                                style="font-size: 1.15rem; border: none; color: #0f172a;" [(ngModel)]="porcentajeAnticipo" 
+                                style="font-size: 1.12rem; color: #0f172a;" [(ngModel)]="porcentajeAnticipo" 
                                 [disabled]="getMaxMontoAnticipoDisponible() <= 0"
                                 (input)="onPorcentajeInput($event)"
                                 (ngModelChange)="calcularPorPorcentaje()" (change)="validarYNotificarPorPorcentaje()" (blur)="validarYNotificarPorPorcentaje()">
                             <div class="input-group-append p-1">
-                                <button class="btn border-0 rounded text-white d-flex align-items-center justify-content-center px-4" 
-                                        style="background-color: #598c89; height: 100%; border-radius: 6px !important;" type="button"
+                                <button class="btn btn-calc-apply px-4" type="button"
                                         [disabled]="getMaxMontoAnticipoDisponible() <= 0"
                                         title="Aplicar máximo 75%" (click)="porcentajeAnticipo = 75; calcularPorPorcentaje()">
                                     <i class="fas fa-percent"></i>
@@ -539,17 +541,13 @@
                             <span>Cálculo por Monto (Bs.)</span>
                             <span class="text-muted font-weight-normal" style="font-size: 0.78rem;">Máx: {{ getMaxMontoAnticipoDisponible() | number:'1.2-2' }}</span>
                         </label>
-                        <div class="input-group shadow-sm" 
-                            [style.border-color]="montoAnticipo > getMaxMontoAnticipoDisponible() ? '#f87171' : '#e2e8f0'"
-                            [style.background-color]="montoAnticipo > getMaxMontoAnticipoDisponible() ? '#fef2f2' : '#f8fafc'"
-                            style="border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; transition: all 0.25s ease;">
+                        <div class="input-group calc-input-group" [class.calc-input-invalid]="montoAnticipo > getMaxMontoAnticipoDisponible()">
                             <input type="number" class="form-control font-weight-bold bg-transparent" placeholder="0.00" min="0" [max]="getMaxMontoAnticipoDisponible()"
-                                style="font-size: 1.15rem; border: none; color: #0f172a;" [(ngModel)]="montoAnticipo" 
+                                style="font-size: 1.12rem; color: #0f172a;" [(ngModel)]="montoAnticipo" 
                                 [disabled]="getMaxMontoAnticipoDisponible() <= 0"
                                 (ngModelChange)="calcularPorMonto()" (change)="validarYNotificarMonto()" (blur)="validarYNotificarMonto()">
                             <div class="input-group-append p-1">
-                                <button class="btn border-0 rounded text-white d-flex align-items-center justify-content-center px-4" 
-                                        style="background-color: #598c89; height: 100%; border-radius: 6px !important;" type="button"
+                                <button class="btn btn-calc-apply px-4" type="button"
                                         [disabled]="getMaxMontoAnticipoDisponible() <= 0"
                                         title="Aplicar monto máximo" (click)="montoAnticipo = getMaxMontoAnticipoDisponible(); calcularPorMonto()">
                                     <i class="fas fa-coins"></i>
@@ -566,16 +564,13 @@
                 </div>
             </div>
 
-            <!-- Separador -->
-            <div class="my-4" style="border-top: 1px dashed #e2e8f0;"></div>
-
             <!-- Botones -->
-            <div class="d-flex justify-content-end align-items-center mt-2 px-2">
-                <button type="button" class="btn btn-light shadow-sm font-weight-bold px-4 mr-3" style="border-radius: 8px; color: #64748b;" (click)="modal.dismiss()">
+            <div class="prest-modal-footer px-2">
+                <button type="button" class="btn btn-header-action gray" (click)="modal.dismiss()">
                     Cancelar
                 </button>
-                <button type="button" class="btn btn-header-action teal shadow-sm px-5 m-0" (click)="procesarSolicitud()">
-                    <i class="fas fa-check-double mr-2"></i> Procesar Anticipo
+                <button type="button" class="btn btn-header-action teal px-5" (click)="procesarSolicitud()">
+                    <i class="fas fa-check-double"></i> Procesar Anticipo
                 </button>
             </div>
             

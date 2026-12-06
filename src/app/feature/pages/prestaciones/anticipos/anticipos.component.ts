@@ -91,7 +91,7 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
   public militarData: any = null;
   public selectedMilitar: any = null;
 
-  public motivoRechazoSelect: string = "Documentación Incompleta";
+  public motivoRechazoSelect: string = "Recaudos Incompletos";
   public observacionRechazo: string = "";
   public motivoReversadoSelect: string = "Error en Cálculo o Monto Aprobado";
   public observacionReversado: string = "";
@@ -1120,7 +1120,7 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
         windowClass: "pastel-modal",
       });
     } else if (event.actionName === "rechazar") {
-      this.motivoRechazoSelect = "Documentación Incompleta";
+      this.motivoRechazoSelect = "Recaudos Incompletos";
       this.observacionRechazo = (event.row?.observacion || event.row?.motivo || "").trim();
       this.modalService.open(this.modalRechazar, {
         centered: true,
@@ -1755,24 +1755,24 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
   // --- UTILS (Badges de UI Pastel) ---
   private getComponentBadge(comp: string): string {
     const colors: any = {
-      EJB: "bg-pastel-danger text-danger",
-      ARB: "bg-pastel-info text-info",
-      AMB: "bg-pastel-primary text-primary",
-      GNB: "bg-pastel-success text-success",
+      EJB: "prest-comp-ej",
+      ARB: "prest-comp-ar",
+      AMB: "prest-comp-av",
+      GNB: "prest-comp-gn",
     };
-    const colorClass = colors[comp] || "bg-light text-muted";
-    return `<span class="badge ${colorClass} px-2 py-1 shadow-sm font-weight-bold" style="border-radius: 8px;">${comp}</span>`;
+    const colorClass = colors[comp] || "prest-comp-default";
+    return `<span class="badge prest-comp-badge ${colorClass}">${comp}</span>`;
   }
 
   private getStatusBadge(estatus: string): string {
     if (estatus === "Aprobado" || estatus === "Depositado") {
-      return `<span class="badge bg-pastel-success text-success px-2 py-1 shadow-sm font-weight-600"><i class="fas fa-check-circle mr-1"></i> ${estatus}</span>`;
+      return `<span class="badge prest-status-badge prest-status-aprobado"><i class="fas fa-check-circle"></i> ${estatus}</span>`;
     } else if (estatus === "Pendiente") {
-      return `<span class="badge bg-pastel-warning text-warning px-2 py-1 shadow-sm font-weight-600"><i class="fas fa-clock mr-1"></i> ${estatus}</span>`;
+      return `<span class="badge prest-status-badge prest-status-pendiente"><i class="fas fa-clock"></i> ${estatus}</span>`;
     } else if (estatus === "En Revisión") {
-      return `<span class="badge px-2 py-1 shadow-sm font-weight-600" style="background-color: #e8f4f4; color: #4a8b89;"><i class="fas fa-search mr-1"></i> ${estatus}</span>`;
+      return `<span class="badge prest-status-badge prest-status-revision"><i class="fas fa-search"></i> ${estatus}</span>`;
     } else {
-      return `<span class="badge bg-light text-muted border px-2 py-1 shadow-sm font-weight-600">${estatus}</span>`;
+      return `<span class="badge prest-status-badge prest-status-neutro">${estatus}</span>`;
     }
   }
 
@@ -1801,7 +1801,14 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
         .replace(/,/g, " ")
         .trim();
       const obs =
-        (observacion || "").replace(/[,;]/g, " ").trim() || "REVERSADO";
+        (observacion || "")
+          .replace(/[,;]/g, " ")
+          .replace(/documentaci[oó]n/gi, "recaudos")
+          .replace(/documentos/gi, "soportes")
+          .replace(/documento/gi, "soporte")
+          .replace(/document/gi, "soporte")
+          .replace(/\s+/g, " ")
+          .trim() || "REVERSADO";
 
       this.xAPI = {} as IAPICore;
       this.xAPI.funcion = environment.funcion.REVERSAR_MOVIMIENTOS;

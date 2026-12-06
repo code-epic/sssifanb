@@ -9,7 +9,7 @@
             (click)="toggleView()" ngbTooltip="Nuevo Finiquito">
             <i class="fas fa-plus"></i>
         </button>
-        <button *ngIf="currentTabId === '100'" class="btn btn-pastel-icon-circle mr-2 fade-in tooltip-action bg-info-soft text-info"
+        <button *ngIf="currentTabId === '100'" class="btn btn-pastel-icon-circle mr-2 fade-in tooltip-action btn-carta-banco-pastel"
             (click)="generarCartaBancoFiniquito()"
             [ngbTooltip]="selectedRows.length > 0 ? 'Carta a Banco (' + selectedRows.length + ' seleccionados)' : 'Carta a Banco (Todos)'">
             <i class="fas fa-file-pdf"></i>
@@ -26,10 +26,10 @@
             <label>Rango de Fechas</label>
             <div class="row align-items-center">
                 <div class="col-6 pr-2">
-                    <app-pastel-datepicker [(ngModel)]="fechaDesde" iconClass="fas fa-calendar-alt"></app-pastel-datepicker>
+                    <app-pastel-datepicker class="prest-datepicker" [(ngModel)]="fechaDesde" iconClass="fas fa-calendar-alt"></app-pastel-datepicker>
                 </div>
                 <div class="col-6 pl-2">
-                    <app-pastel-datepicker [(ngModel)]="fechaHasta" iconClass="fas fa-calendar-check"></app-pastel-datepicker>
+                    <app-pastel-datepicker class="prest-datepicker" [(ngModel)]="fechaHasta" iconClass="fas fa-calendar-check"></app-pastel-datepicker>
                 </div>
             </div>
         </div>
@@ -59,17 +59,14 @@
             </div>
         </div>
 
-        <div class="d-flex align-items-center justify-content-end mt-4 pt-2" style="border-top: 1px solid #f1f5f9;">
-            <button class="btn btn-light shadow-sm font-weight-bold px-4 mr-2" 
-                style="border-radius: 8px; font-size: 0.85rem; padding: 0.5rem; color: #64748b;" 
+        <div class="d-flex align-items-center justify-content-end mt-4 pt-3" style="border-top: 1px solid #f1f5f9;">
+            <button class="btn btn-filter-cancel mr-2"
                 (click)="mailboxLayout.filterDropdown.close()">
                 Cancelar
             </button>
-            <button class="btn font-weight-bold shadow-sm transition-all px-4"
-                style="background-color: #598c89; color: white; border-radius: 8px; font-size: 0.85rem; padding: 0.5rem;"
-                onmouseover="this.style.transform='translateY(-1px)'"
-                onmouseout="this.style.transform='translateY(0)'"
-                (click)="mailboxLayout.filterDropdown.close(); loadPendingData()">Aplicar Filtros
+            <button class="btn btn-filter-apply"
+                (click)="mailboxLayout.filterDropdown.close(); loadPendingData()">
+                Aplicar Filtros
             </button>
         </div>
     </ng-container>
@@ -97,9 +94,8 @@
     <!-- HEADER VOLVER -->
     <div class="d-flex justify-content-between align-items-center mb-4 mt-2 px-2">
         <h4 class="mb-0 text-dark font-weight-bold" style="letter-spacing: -0.5px;">Registro de Finiquito</h4>
-        <button class="btn shadow-sm font-weight-600 px-4 rounded-pill bg-white border text-dark"
-            style="border-color: #cbd5e1;" (click)="toggleView()">
-            <i class="fas fa-arrow-left mr-2" style="color: #5eaaa8;"></i> Volver a Bandeja
+        <button class="btn btn-volver-bandeja" (click)="toggleView()">
+            <i class="fas fa-arrow-left mr-2"></i> Volver a Bandeja
         </button>
     </div>
 
@@ -114,8 +110,7 @@
                     </span></div>
                     <input type="text" class="form-control" name="searchCedula" placeholder="Ej. 12345678" [(ngModel)]="searchCedula" (keyup.enter)="buscarMilitar()">
                     <div class="input-group-append p-1">
-                        <button class="btn btn-header-action teal shadow-none m-0 d-flex align-items-center justify-content-center" 
-                            style="border-radius: 6px; padding: 0 1.2rem; height: 100%; border: none;" type="button" (click)="buscarMilitar()">
+                        <button class="btn btn-search-inline m-0" type="button" (click)="buscarMilitar()">
                             <i class="fas fa-search m-0" style="font-size: 0.9rem;"></i>
                         </button>
                     </div>
@@ -148,7 +143,7 @@
         <div class="col-md-3">
             <div class="modern-form-group mb-0">
                 <label>Fecha de Ingreso</label>
-                <app-pastel-datepicker [ngModel]="militarData?.fingreso"
+                <app-pastel-datepicker class="prest-datepicker prest-datepicker-readonly" [ngModel]="militarData?.fingreso"
                     iconClass="fas fa-calendar-check"></app-pastel-datepicker>
             </div>
         </div>
@@ -174,22 +169,22 @@
     </div>
 
     <div class="d-flex justify-content-end align-items-center flex-wrap mt-5 mb-4 px-3" *ngIf="militarData">
-        <span *ngIf="finiquitoBloqueadoMotivo" class="badge badge-pill bg-amber-soft text-amber font-weight-600 px-3 py-2 mr-3">
-            <i class="fas fa-ban mr-1"></i> {{ finiquitoBloqueadoMotivo }}
+        <span *ngIf="finiquitoBloqueadoMotivo" class="badge-bloqueo-finiquito mr-3 mb-2 mb-md-0">
+            <i class="fas fa-ban"></i> {{ finiquitoBloqueadoMotivo }}
         </span>
         <span *ngIf="!finiquitoBloqueadoMotivo && calculoError && !calculosData" class="text-danger small font-weight-600 mr-3">
             <i class="fas fa-exclamation-circle mr-1"></i> {{ calculoError }}
         </span>
-        <button *ngIf="!finiquitoBloqueadoMotivo && calculoError && !calculosData" class="btn btn-header-action gray shadow-sm px-4 mr-2"
+        <button *ngIf="!finiquitoBloqueadoMotivo && calculoError && !calculosData" class="btn btn-header-action gray px-4 mr-2"
             (click)="getDirectivaID(searchCedula)" [disabled]="isLoadingDirectiva">
-            <i class="fas fa-redo mr-2"></i> Reintentar Cálculos
+            <i class="fas fa-redo"></i> Reintentar Cálculos
         </button>
-        <button class="btn btn-header-action teal shadow-sm px-5" (click)="solicitarFiniquito()"
+        <button class="btn btn-header-action teal px-5" (click)="solicitarFiniquito()"
             [disabled]="!calculosData || !!finiquitoBloqueadoMotivo || isVerificandoDuplicado">
-            <i class="fas fa-ban mr-2" *ngIf="finiquitoBloqueadoMotivo"></i>
-            <i class="fas fa-check-circle mr-2" *ngIf="!finiquitoBloqueadoMotivo && calculosData && !isVerificandoDuplicado"></i>
-            <i class="fas fa-spinner fa-spin mr-2" *ngIf="!finiquitoBloqueadoMotivo && (!calculosData && !calculoError || isVerificandoDuplicado)"></i>
-            <i class="fas fa-exclamation-triangle mr-2" *ngIf="!finiquitoBloqueadoMotivo && !calculosData && calculoError"></i>
+            <i class="fas fa-ban" *ngIf="finiquitoBloqueadoMotivo"></i>
+            <i class="fas fa-check-circle" *ngIf="!finiquitoBloqueadoMotivo && calculosData && !isVerificandoDuplicado"></i>
+            <i class="fas fa-spinner fa-spin" *ngIf="!finiquitoBloqueadoMotivo && (!calculosData && !calculoError || isVerificandoDuplicado)"></i>
+            <i class="fas fa-exclamation-triangle" *ngIf="!finiquitoBloqueadoMotivo && !calculosData && calculoError"></i>
             {{ finiquitoBloqueadoMotivo ? 'Finiquito No Disponible' : (isVerificandoDuplicado ? 'Verificando...' : (calculosData ? 'Procesar Finiquito' : (calculoError ? 'Cálculos No Disponibles' : 'Generando Cálculos...'))) }}
         </button>
     </div>
@@ -216,21 +211,21 @@
 
 <!-- Modal: CSV -->
 <ng-template #modalCSV let-modal>
-    <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-        <div class="modal-body p-5 text-center bg-white">
-            <div class="icon-confirm-pulse" style="background-color: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2);">
+    <div class="modal-content prest-modal-card shadow-lg">
+        <div class="modal-body p-4 p-md-5 text-center bg-white">
+            <div class="icon-confirm-pulse emerald">
                 <i class="fas fa-file-excel"></i>
             </div>
             <h4 class="font-weight-bold text-dark mb-2">¿Exportar a CSV?</h4>
-            <p class="text-muted font-weight-500 mb-5" style="font-size: 0.95rem;">
+            <p class="text-muted font-weight-500 mb-4" style="font-size: 0.94rem;">
                 ¿Desea generar y descargar el listado de Finiquitos en formato CSV?
             </p>
-            <div class="d-flex justify-content-center align-items-center">
-                <button type="button" class="btn-header-action gray mr-3 shadow-none w-100" (click)="modal.dismiss()">
+            <div class="d-flex justify-content-center align-items-center mt-4" style="gap: 0.75rem;">
+                <button type="button" class="btn-header-action gray w-100" (click)="modal.dismiss()">
                     Cancelar
                 </button>
-                <button type="button" class="btn-header-action shadow-none w-100" style="background-color: #f1fdf6; color: #10b981; border: 1px solid #d1fae5;" (click)="confirmarCSV()">
-                    Generar CSV
+                <button type="button" class="btn-header-action emerald w-100" (click)="confirmarCSV()">
+                    <i class="fas fa-download"></i> Generar CSV
                 </button>
             </div>
         </div>
@@ -239,21 +234,22 @@
 
 <!-- Modal: Aprobar Finiquito -->
 <ng-template #modalAprobar let-modal>
-    <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-        <div class="modal-body p-5 text-center bg-white">
+    <div class="modal-content prest-modal-card shadow-lg">
+        <div class="modal-body p-4 p-md-5 text-center bg-white">
             <div class="icon-confirm-pulse teal">
                 <i class="fas fa-check-double"></i>
             </div>
             <h4 class="font-weight-bold text-dark mb-2">¿Aprobar Finiquito?</h4>
-            <p class="text-muted font-weight-500 mb-5" style="font-size: 0.95rem;">
+            <p class="text-muted font-weight-500 mb-4" style="font-size: 0.94rem;">
                 ¿Está seguro que desea aprobar la liquidación definitiva de <strong>{{ selectedMilitar?.nombre }}</strong>? Esta acción actualizará el estatus formalmente.
             </p>
-            <div class="d-flex justify-content-center align-items-center">
-                <button type="button" class="btn-header-action gray mr-3 shadow-none w-100" (click)="modal.dismiss()">
+            <div class="d-flex justify-content-center align-items-center mt-4" style="gap: 0.75rem;">
+                <button type="button" class="btn-header-action gray w-100" (click)="modal.dismiss()">
                     Cancelar
                 </button>
-                <button type="button" class="btn-header-action teal shadow-none w-100" [disabled]="isProcessingAction" (click)="confirmarAprobacion()">
-                    <i class="fas fa-spinner fa-spin mr-2" *ngIf="isProcessingAction"></i>
+                <button type="button" class="btn-header-action teal w-100" [disabled]="isProcessingAction" (click)="confirmarAprobacion()">
+                    <i class="fas fa-spinner fa-spin" *ngIf="isProcessingAction"></i>
+                    <i class="fas fa-check" *ngIf="!isProcessingAction"></i>
                     {{ isProcessingAction ? 'Procesando...' : 'Confirmar' }}
                 </button>
             </div>
@@ -263,40 +259,48 @@
 
 <!-- Modal: Rechazar Finiquito -->
 <ng-template #modalRechazar let-modal>
-    <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-        <div class="modal-body p-5 text-center bg-white">
+    <div class="modal-content prest-modal-card shadow-lg">
+        <div class="modal-body p-4 p-md-5 text-center bg-white">
             <div class="icon-confirm-pulse red">
                 <i class="fas fa-exclamation-triangle"></i>
             </div>
             <h4 class="font-weight-bold text-dark mb-2">¿Rechazar Finiquito?</h4>
-            <p class="text-muted font-weight-500 mb-4" style="font-size: 0.95rem;">
+            <p class="text-muted font-weight-500 mb-4" style="font-size: 0.94rem;">
                 ¿Está seguro que desea rechazar el finiquito de <strong>{{ selectedMilitar?.nombre }}</strong>?
             </p>
             <div class="text-left mb-4">
-                <div class="modern-form-group">
-                    <label class="font-weight-600 text-dark">
-                        <i class="fas fa-list-alt text-muted mr-1"></i> Motivo de Rechazo
+                <div class="modern-form-group mb-3">
+                    <label>
+                        <i class="fas fa-list-alt"></i> Motivo de Rechazo
                     </label>
-                    <select class="form-control" [(ngModel)]="motivoRechazoSelect">
-                        <option value="Documentación Incompleta">Documentación Incompleta</option>
-                        <option value="Datos del Beneficiario Incorrectos">Datos del Beneficiario Incorrectos</option>
-                        <option value="Monto o Cálculo Inconsistente">Monto o Cálculo Inconsistente</option>
-                        <option value="Solicitud Duplicada">Solicitud Duplicada</option>
-                    </select>
+                    <div class="input-group">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text"><i class="fas fa-list-ul"></i></span>
+                        </div>
+                        <select class="form-control" [(ngModel)]="motivoRechazoSelect">
+                            <option value="Recaudos Incompletos">Recaudos Incompletos</option>
+                            <option value="Datos del Beneficiario Incorrectos">Datos del Beneficiario Incorrectos</option>
+                            <option value="Monto o Cálculo Inconsistente">Monto o Cálculo Inconsistente</option>
+                            <option value="Solicitud Duplicada">Solicitud Duplicada</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="modern-form-group mb-0">
-                    <label class="font-weight-600 text-dark">
-                        <i class="fas fa-comment-alt text-muted mr-1"></i> Observación
+                    <label>
+                        <i class="fas fa-comment-alt"></i> Observación
                     </label>
-                    <textarea class="form-control" rows="2" [(ngModel)]="observacionRechazo" placeholder="Detalle el motivo del rechazo..." style="height: auto; padding-top: 0.75rem;"></textarea>
+                    <div class="input-group">
+                        <textarea class="form-control prest-textarea" rows="2" [(ngModel)]="observacionRechazo" placeholder="Detalle el motivo del rechazo..."></textarea>
+                    </div>
                 </div>
             </div>
-            <div class="d-flex justify-content-center align-items-center">
-                <button type="button" class="btn-header-action gray mr-3 shadow-none w-100" (click)="modal.dismiss()">
+            <div class="d-flex justify-content-center align-items-center" style="gap: 0.75rem;">
+                <button type="button" class="btn-header-action gray w-100" (click)="modal.dismiss()">
                     Cancelar
                 </button>
-                <button type="button" class="btn-header-action red shadow-none w-100" [disabled]="isProcessingAction" (click)="confirmarRechazo()">
-                    <i class="fas fa-spinner fa-spin mr-2" *ngIf="isProcessingAction"></i>
+                <button type="button" class="btn-header-action red w-100" [disabled]="isProcessingAction" (click)="confirmarRechazo()">
+                    <i class="fas fa-spinner fa-spin" *ngIf="isProcessingAction"></i>
+                    <i class="fas fa-times" *ngIf="!isProcessingAction"></i>
                     {{ isProcessingAction ? 'Procesando...' : 'Rechazar' }}
                 </button>
             </div>
@@ -306,40 +310,48 @@
 
 <!-- Modal: Reversar Finiquito -->
 <ng-template #modalReversar let-modal>
-    <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-        <div class="modal-body p-5 text-center bg-white">
-            <div class="icon-confirm-pulse" style="background-color: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.25);">
+    <div class="modal-content prest-modal-card shadow-lg">
+        <div class="modal-body p-4 p-md-5 text-center bg-white">
+            <div class="icon-confirm-pulse amber">
                 <i class="fas fa-history"></i>
             </div>
             <h4 class="font-weight-bold text-dark mb-2">¿Reversar Finiquito?</h4>
-            <p class="text-muted font-weight-500 mb-4" style="font-size: 0.95rem;">
+            <p class="text-muted font-weight-500 mb-4" style="font-size: 0.94rem;">
                 ¿Está seguro que desea reversar el finiquito de <strong>{{ selectedMilitar?.nombre }}</strong>?
             </p>
             <div class="text-left mb-4">
-                <div class="modern-form-group">
-                    <label class="font-weight-600 text-dark">
-                        <i class="fas fa-list-alt text-muted mr-1"></i> Motivo de Reversión
+                <div class="modern-form-group mb-3">
+                    <label>
+                        <i class="fas fa-list-alt"></i> Motivo de Reversión
                     </label>
-                    <select class="form-control" [(ngModel)]="motivoReversadoSelect">
-                        <option value="Error en Cálculo o Monto Aprobado">Error en Cálculo o Monto Aprobado</option>
-                        <option value="Documentación Incompleta">Documentación Incompleta</option>
-                        <option value="Orden de Pago Duplicada">Orden de Pago Duplicada</option>
-                        <option value="Decisión Administrativa">Decisión Administrativa</option>
-                    </select>
+                    <div class="input-group">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text"><i class="fas fa-list-ul"></i></span>
+                        </div>
+                        <select class="form-control" [(ngModel)]="motivoReversadoSelect">
+                            <option value="Error en Cálculo o Monto Aprobado">Error en Cálculo o Monto Aprobado</option>
+                            <option value="Recaudos Incompletos">Recaudos Incompletos</option>
+                            <option value="Orden de Pago Duplicada">Orden de Pago Duplicada</option>
+                            <option value="Decisión Administrativa">Decisión Administrativa</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="modern-form-group mb-0">
-                    <label class="font-weight-600 text-dark">
-                        <i class="fas fa-comment-alt text-muted mr-1"></i> Observación
+                    <label>
+                        <i class="fas fa-comment-alt"></i> Observación
                     </label>
-                    <textarea class="form-control" rows="2" [(ngModel)]="observacionReversado" placeholder="Detalle el motivo de la reversión..." style="height: auto; padding-top: 0.75rem;"></textarea>
+                    <div class="input-group">
+                        <textarea class="form-control prest-textarea" rows="2" [(ngModel)]="observacionReversado" placeholder="Detalle el motivo de la reversión..."></textarea>
+                    </div>
                 </div>
             </div>
-            <div class="d-flex justify-content-center align-items-center">
-                <button type="button" class="btn-header-action gray mr-3 shadow-none w-100" (click)="modal.dismiss()">
+            <div class="d-flex justify-content-center align-items-center" style="gap: 0.75rem;">
+                <button type="button" class="btn-header-action gray w-100" (click)="modal.dismiss()">
                     Cancelar
                 </button>
-                <button type="button" class="btn-header-action shadow-none w-100" style="background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a;" [disabled]="isProcessingAction" (click)="confirmarReversar()">
-                    <i class="fas fa-spinner fa-spin mr-2" *ngIf="isProcessingAction"></i>
+                <button type="button" class="btn-header-action amber w-100" [disabled]="isProcessingAction" (click)="confirmarReversar()">
+                    <i class="fas fa-spinner fa-spin" *ngIf="isProcessingAction"></i>
+                    <i class="fas fa-history" *ngIf="!isProcessingAction"></i>
                     {{ isProcessingAction ? 'Procesando...' : 'Reversar' }}
                 </button>
             </div>
@@ -349,20 +361,20 @@
 
 <!-- Modal: Registrar Finiquito Definitivo -->
 <ng-template #modalSolicitar let-modal>
-    <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
+    <div class="modal-content prest-modal-card shadow-lg">
         
         <!-- Header del Modal -->
-        <div class="modal-header border-0 pb-3 pt-4 px-4 bg-white d-flex align-items-center justify-content-between">
+        <div class="modal-header prest-modal-header">
             <div class="d-flex align-items-center">
-                <div class="icon-pulse-header mr-3" style="width: 48px; height: 48px; border-radius: 14px; background: rgba(89, 140, 137, 0.12); display: flex; align-items: center; justify-content: center; color: #598c89;">
-                    <i class="fas fa-file-invoice-dollar" style="font-size: 1.4rem;"></i>
+                <div class="prest-modal-icon mr-3">
+                    <i class="fas fa-file-invoice-dollar"></i>
                 </div>
                 <div>
-                    <h5 class="modal-title font-weight-bold text-dark mb-0" style="font-size: 1.25rem;">Registrar Finiquito Definitivo</h5>
+                    <h5 class="modal-title font-weight-bold text-dark mb-0" style="font-size: 1.2rem;">Registrar Finiquito Definitivo</h5>
                     <p class="text-muted small mb-0 font-weight-500">Liquidación Final de Prestaciones Sociales FANB</p>
                 </div>
             </div>
-            <button type="button" class="close text-muted hover-dark border-0 bg-transparent p-2" style="font-size: 1.5rem; outline: none;" (click)="modal.dismiss()">
+            <button type="button" class="prest-modal-close" aria-label="Cerrar" (click)="modal.dismiss()">
                 <span aria-hidden="true">&times;</span>
             </button>
         </div>
@@ -374,39 +386,39 @@
                 <div class="row align-items-center">
                     <!-- Datos del Militar: Cédula, Nombre, Grado, Componente -->
                     <div class="col-lg-7 border-right-lg pr-lg-3">
-                        <div class="d-flex align-items-center mb-2">
-                            <div class="avatar-circle mr-3" style="width: 46px; height: 46px; border-radius: 50%; background: #598c89; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.15rem; box-shadow: 0 4px 8px rgba(89, 140, 137, 0.25); flex-shrink: 0;">
+                        <div class="d-flex align-items-start">
+                            <div class="militar-avatar-badge mr-3">
                                 <i class="fas fa-user-shield"></i>
                             </div>
-                            <div class="overflow-hidden">
-                                <h5 class="font-weight-bold text-dark mb-1 text-truncate" style="font-size: 1.15rem; letter-spacing: -0.2px;">
+                            <div class="overflow-hidden flex-grow-1">
+                                <h5 class="font-weight-bold text-dark mb-2 text-truncate" style="font-size: 1.12rem; letter-spacing: -0.2px;">
                                     {{ militarNombreCompleto || 'Militar Seleccionado' }}
                                 </h5>
-                                <div class="d-flex flex-wrap align-items-center">
-                                    <span class="badge badge-pill bg-white text-dark border font-weight-bold px-2 py-1 mr-2 mb-1 shadow-xs" style="font-size: 0.8rem;">
-                                        <i class="fas fa-id-card text-primary mr-1"></i> {{ militarCedula }}
+                                <div class="prest-info-pills">
+                                    <span class="prest-pill prest-pill-cedula">
+                                        <i class="fas fa-id-card"></i> {{ militarCedula }}
                                     </span>
-                                    <span *ngIf="militarGrado" class="badge badge-pill bg-secondary-soft text-secondary font-weight-600 px-2 py-1 mr-2 mb-1 shadow-xs" style="font-size: 0.78rem;">
-                                        <i class="fas fa-star text-warning mr-1"></i> {{ militarGrado }}
+                                    <span *ngIf="militarGrado" class="prest-pill prest-pill-grado">
+                                        <i class="fas fa-star"></i> {{ militarGrado }}
                                     </span>
-                                    <span *ngIf="militarComponente" class="badge badge-pill bg-info-soft text-info font-weight-600 px-2 py-1 mb-1 shadow-xs" style="font-size: 0.78rem;">
-                                        <i class="fas fa-shield-alt mr-1"></i> {{ militarComponente }}
+                                    <span *ngIf="militarComponente" class="prest-pill prest-pill-comp">
+                                        <i class="fas fa-shield-alt"></i> {{ militarComponente }}
                                     </span>
                                 </div>
 
                                 <!-- Datos de Servicio: Fecha Ingreso, Último Ascenso, Antigüedad, Tiempo de Servicio -->
-                                <div class="d-flex flex-wrap align-items-center mt-2 pt-2 border-top" style="border-color: #e2e8f0;">
-                                    <span class="badge badge-pill bg-white text-dark border font-weight-bold px-2 py-1 mr-2 mb-1 shadow-xs" style="font-size: 0.76rem;" title="Fecha de Ingreso">
-                                        <i class="fas fa-calendar-plus text-primary mr-1"></i> F. Ingreso: <span class="font-weight-600 text-dark">{{ militarFechaIngreso || 'N/D' }}</span>
+                                <div class="prest-service-strip">
+                                    <span class="prest-pill prest-pill-fecha" title="Fecha de Ingreso">
+                                        <i class="fas fa-calendar-check"></i> F. Ingreso: <strong>{{ militarFechaIngreso || 'N/D' }}</strong>
                                     </span>
-                                    <span class="badge badge-pill bg-white text-dark border font-weight-bold px-2 py-1 mr-2 mb-1 shadow-xs" style="font-size: 0.76rem;" title="Fecha de Último Ascenso">
-                                        <i class="fas fa-medal text-warning mr-1"></i> Últ. Ascenso: <span class="font-weight-600 text-dark">{{ militarFechaUltimoAscenso || 'N/D' }}</span>
+                                    <span class="prest-pill prest-pill-ascenso" title="Fecha de Último Ascenso">
+                                        <i class="fas fa-medal"></i> Últ. Ascenso: <strong>{{ militarFechaUltimoAscenso || 'N/D' }}</strong>
                                     </span>
-                                    <span *ngIf="militarAntiguedad" class="badge badge-pill bg-info-soft text-info font-weight-700 px-2 py-1 mr-2 mb-1 shadow-xs" style="font-size: 0.76rem;" title="Antigüedad">
-                                        <i class="fas fa-history mr-1"></i> Antigüedad: <span class="text-dark font-weight-600">{{ militarAntiguedad }}</span>
+                                    <span *ngIf="militarAntiguedad" class="prest-pill prest-pill-antiguedad" title="Antigüedad">
+                                        <i class="fas fa-history"></i> Antigüedad: <strong>{{ militarAntiguedad }}</strong>
                                     </span>
-                                    <span *ngIf="militarTiempoServicio" class="badge badge-pill bg-success-soft text-success font-weight-700 px-2 py-1 mb-1 shadow-xs" style="font-size: 0.76rem;" title="Tiempo de Servicio">
-                                        <i class="fas fa-briefcase mr-1"></i> T. Servicio: <span class="text-dark font-weight-600">{{ militarTiempoServicio }}</span>
+                                    <span *ngIf="militarTiempoServicio" class="prest-pill prest-pill-servicio" title="Tiempo de Servicio">
+                                        <i class="fas fa-briefcase"></i> T. Servicio: <strong>{{ militarTiempoServicio }}</strong>
                                     </span>
                                 </div>
                             </div>
@@ -415,23 +427,23 @@
 
                     <!-- Directiva Final del Usuario (identificacion getDirectivaID) -->
                     <div class="col-lg-5 mt-3 mt-lg-0 pl-lg-3 text-lg-right">
-                        <div class="p-2 px-3 rounded-12" style="background: rgba(89, 140, 137, 0.08); border: 1px dashed rgba(89, 140, 137, 0.35);">
-                            <div class="d-flex align-items-center justify-content-between justify-content-lg-end mb-1">
-                                <span class="text-uppercase font-weight-bold text-muted mr-lg-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">
-                                    <i class="fas fa-gavel mr-1" style="color: #598c89;"></i> Directiva Final
+                        <div class="directiva-summary-box">
+                            <div class="d-flex align-items-center justify-content-between justify-content-lg-end mb-1" style="gap: 0.5rem;">
+                                <span class="text-uppercase font-weight-bold text-muted" style="font-size: 0.7rem; letter-spacing: 0.5px;">
+                                    <i class="fas fa-gavel mr-1 text-verde-titulos"></i> Directiva Final
                                 </span>
-                                <span class="badge badge-pill bg-success-soft text-success font-weight-700" style="font-size: 0.7rem;">
+                                <span class="directiva-code-pill">
                                     {{ directivaDetalle?.codigo || directivaData?.codigo || ('DIR-' + (directivaId || directivaData?.directiva_sueldo_id || '1')) }}
                                 </span>
                             </div>
-                            <div class="font-weight-bold text-dark text-truncate" style="font-size: 0.92rem; color: #0f172a;" [title]="directivaDetalle?.nombre || directivaData?.nombre || ('Directiva #' + (directivaId || 1))">
+                            <div class="font-weight-bold text-dark text-truncate" style="font-size: 0.92rem;" [title]="directivaDetalle?.nombre || directivaData?.nombre || ('Directiva #' + (directivaId || 1))">
                                 <span *ngIf="isLoadingDirectiva"><i class="fas fa-spinner fa-spin mr-1"></i> Consultando directiva...</span>
                                 <span *ngIf="!isLoadingDirectiva">{{ directivaDetalle?.nombre || directivaData?.nombre || directivaData?.numero || ('Directiva de Sueldo #' + (directivaId || directivaData?.directiva_sueldo_id || '1')) }}</span>
                             </div>
-                            <div class="d-flex justify-content-between justify-content-lg-end align-items-center mt-1" style="font-size: 0.75rem; color: #64748b;">
-                                <span class="mr-lg-3">ID: <strong class="text-dark">{{ directivaId || directivaData?.directiva_sueldo_id || 1 }}</strong></span>
+                            <div class="d-flex justify-content-between justify-content-lg-end align-items-center mt-1" style="font-size: 0.75rem; color: #64748b; gap: 0.75rem;">
+                                <span>ID: <strong class="text-dark">{{ directivaId || directivaData?.directiva_sueldo_id || 1 }}</strong></span>
                                 <span *ngIf="grado_id || directivaData?.grado_id">Grado ID: <strong class="text-dark">{{ grado_id || directivaData?.grado_id }}</strong></span>
-                                <span *ngIf="directivaDetalle?.unidad_tributaria" class="ml-lg-3">U.T: <strong class="text-dark">Bs. {{ directivaDetalle?.unidad_tributaria | number:'1.2-2' }}</strong></span>
+                                <span *ngIf="directivaDetalle?.unidad_tributaria">U.T: <strong class="text-dark">Bs. {{ directivaDetalle?.unidad_tributaria | number:'1.2-2' }}</strong></span>
                             </div>
                         </div>
                     </div>
@@ -512,10 +524,13 @@
                     <div class="row">
                         <div class="col-md-8">
                             <div class="modern-form-group">
-                                <label class="font-weight-600 text-dark">
-                                    <i class="fas fa-list-alt text-muted mr-1"></i> Motivo de Finiquito
+                                <label>
+                                    <i class="fas fa-list-alt"></i> Motivo de Finiquito
                                 </label>
                                 <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text"><i class="fas fa-list-ul"></i></span>
+                                    </div>
                                     <select class="form-control" [(ngModel)]="motivoFiniquito" (ngModelChange)="onMotivoFiniquitoChange()">
                                         <option value="RETIRO POR TIEMPO DE SERVICIO">RETIRO POR TIEMPO DE SERVICIO</option>
                                         <option value="CAUSA DE MUERTE / FALLECIMIENTO">CAUSA DE MUERTE / FALLECIMIENTO</option>
@@ -527,21 +542,24 @@
                         </div>
                         <div class="col-md-4">
                             <div class="modern-form-group">
-                                <label class="font-weight-600 text-dark">
-                                    <i class="far fa-calendar-alt text-muted mr-1"></i> Fecha Efectiva de Retiro
+                                <label>
+                                    <i class="far fa-calendar-alt"></i> Fecha Efectiva de Retiro
                                 </label>
-                                <div class="input-group">
-                                    <input type="date" class="form-control" [(ngModel)]="fechaRetiro">
-                                </div>
+                                <app-pastel-datepicker class="prest-datepicker" [(ngModel)]="fechaRetiro"
+                                    iconClass="fas fa-calendar-check"
+                                    placeholder="DD/MM/YYYY">
+                                </app-pastel-datepicker>
                             </div>
                         </div>
                     </div>
 
                     <!-- Distribución a Beneficiarios / Herederos Legales (Art. 43 Ley Negro Primero) -->
-                    <div *ngIf="esCausaMuerte" class="p-3 mb-4 rounded-16 border" style="background: rgba(245, 158, 11, 0.06); border-color: rgba(245, 158, 11, 0.25);">
-                        <div class="d-flex align-items-center justify-content-between flex-wrap mb-2">
+                    <div *ngIf="esCausaMuerte" class="herederos-card">
+                        <div class="herederos-header">
                             <div class="d-flex align-items-center">
-                                <i class="fas fa-users text-amber mr-3" style="font-size: 1.4rem;"></i>
+                                <div class="herederos-icon-box mr-3">
+                                    <i class="fas fa-users"></i>
+                                </div>
                                 <div>
                                     <h6 class="font-weight-bold text-dark mb-0">Distribución a Beneficiarios / Herederos Legales (Art. 43)</h6>
                                     <p class="text-muted small mb-0 font-weight-500">
@@ -549,63 +567,80 @@
                                     </p>
                                 </div>
                             </div>
-                            <div class="d-flex align-items-center mt-2 mt-md-0" *ngIf="herederosDistribucion.length > 0">
-                                <span class="badge badge-pill px-3 py-1 mr-2 font-weight-bold"
-                                    [ngClass]="totalPorcentajeHerederos === 100 ? 'bg-emerald-soft text-emerald' : 'bg-danger-soft text-danger'">
+                            <div class="herederos-controls" *ngIf="herederosDistribucion.length > 0">
+                                <span class="badge-prorrateo"
+                                    [ngClass]="totalPorcentajeHerederos === 100 ? 'badge-prorrateo-ok' : 'badge-prorrateo-error'">
+                                    <i class="fas" [ngClass]="totalPorcentajeHerederos === 100 ? 'fa-check-circle' : 'fa-exclamation-circle'"></i>
                                     Total: {{ totalPorcentajeHerederos | number:'1.2-2' }}%
                                 </span>
-                                <button type="button" class="btn btn-sm btn-header-action teal py-1 px-3"
+                                <button type="button" class="btn btn-header-action teal-soft btn-compact"
                                     (click)="recalcularProrrateoHerederos()">
-                                    <i class="fas fa-balance-scale mr-1"></i> Aplicar Art. 43
+                                    <i class="fas fa-balance-scale"></i> Aplicar Art. 43
                                 </button>
                             </div>
                         </div>
 
-                        <div *ngIf="herederosDistribucion.length > 0" class="table-responsive bg-white rounded-12 border mt-2">
-                            <table class="table table-sm mb-0 align-middle">
-                                <thead class="bg-light">
+                        <div *ngIf="herederosDistribucion.length > 0" class="table-responsive herederos-table-wrap">
+                            <table class="table table-sm herederos-table align-middle">
+                                <thead>
                                     <tr>
-                                        <th class="text-center" style="width: 40px;">Inc.</th>
+                                        <th class="text-center" style="width: 48px;">Inc.</th>
                                         <th>Parentesco</th>
                                         <th>Cédula</th>
                                         <th>Beneficiario</th>
-                                        <th class="text-right" style="width: 110px;">% Cuota</th>
-                                        <th class="text-right" style="width: 140px;">Monto (Bs.)</th>
+                                        <th class="text-right" style="width: 115px;">% Cuota</th>
+                                        <th class="text-right" style="width: 145px;">Monto (Bs.)</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr *ngFor="let h of herederosDistribucion">
+                                    <tr *ngFor="let h of herederosDistribucion" [class.heredero-inactivo]="!h.seleccionado">
                                         <td class="text-center align-middle">
-                                            <input type="checkbox" [(ngModel)]="h.seleccionado" (ngModelChange)="recalcularProrrateoHerederos()">
+                                            <label class="custom-checkbox-heredero">
+                                                <input type="checkbox" [(ngModel)]="h.seleccionado" (ngModelChange)="recalcularProrrateoHerederos()">
+                                                <span class="checkmark-box"><i class="fas fa-check"></i></span>
+                                            </label>
                                         </td>
                                         <td class="align-middle">
-                                            <span class="badge badge-pill bg-secondary-soft text-secondary px-2 py-1">{{ h.parentescoLabel }}</span>
+                                            <span class="badge-parentesco" [ngClass]="{
+                                                'parentesco-conyuge': h.grupoLegal === 'CONYUGE',
+                                                'parentesco-hijos': h.grupoLegal === 'HIJOS',
+                                                'parentesco-padres': h.grupoLegal === 'PADRES',
+                                                'parentesco-otros': h.grupoLegal === 'OTROS'
+                                            }">
+                                                <i class="fas" [ngClass]="{
+                                                    'fa-heart': h.grupoLegal === 'CONYUGE',
+                                                    'fa-child': h.grupoLegal === 'HIJOS',
+                                                    'fa-user-friends': h.grupoLegal === 'PADRES',
+                                                    'fa-user': h.grupoLegal === 'OTROS'
+                                                }"></i>
+                                                {{ h.parentescoLabel }}
+                                            </span>
                                         </td>
-                                        <td class="align-middle font-weight-600">{{ formatCedula(h.cedula) }}</td>
-                                        <td class="align-middle text-dark">{{ h.nombreCompleto }}</td>
+                                        <td class="align-middle font-weight-600 text-nowrap">{{ formatCedula(h.cedula) }}</td>
+                                        <td class="align-middle font-weight-600 text-dark">{{ h.nombreCompleto }}</td>
                                         <td class="align-middle text-right">
-                                            <input type="number" class="form-control form-control-sm text-right"
+                                            <input type="number" class="form-control form-control-sm heredero-pct-input"
                                                 [(ngModel)]="h.porcentaje" [disabled]="!h.seleccionado" min="0" max="100" step="0.01">
                                         </td>
-                                        <td class="align-middle text-right font-weight-bold text-dark">
+                                        <td class="align-middle text-right font-weight-bold text-dark text-nowrap">
                                             Bs. {{ (h.seleccionado ? getMontoHeredero(h.porcentaje) : 0) | number:'1.2-2' }}
                                         </td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
-                        <div *ngIf="herederosDistribucion.length === 0" class="small text-muted mt-2">
+                        <div *ngIf="herederosDistribucion.length === 0" class="herederos-empty-note mt-2">
                             <i class="fas fa-info-circle mr-1"></i> El militar no tiene familiares activos registrados; se emitirá una orden consolidada a nombre del causante para posterior trámite sucesoral.
                         </div>
                     </div>
 
                     <!-- Observaciones -->
                     <div class="modern-form-group mb-2">
-                        <label class="font-weight-600 text-dark">
-                            <i class="fas fa-comment-alt text-muted mr-1"></i> Observaciones / Justificación Legal
+                        <label>
+                            <i class="fas fa-comment-alt"></i> Observaciones / Justificación Legal
                         </label>
                         <div class="input-group">
-                            <textarea class="form-control" rows="2" [(ngModel)]="observacion" placeholder="Ingrese detalles o justificación de la liquidación definitiva..." style="height: auto; padding-top: 0.75rem;"></textarea>
+                            <textarea class="form-control prest-textarea" rows="2" [(ngModel)]="observacion" placeholder="Ingrese detalles o justificación de la liquidación definitiva..."></textarea>
                         </div>
                     </div>
                 </div>
@@ -662,7 +697,7 @@
                                 </label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
-                                        <span class="input-group-text"><i class="fas fa-user-tie text-secondary"></i></span>
+                                        <span class="input-group-text"><i class="fas fa-user-tie text-verde-titulos"></i></span>
                                     </div>
                                     <input type="text" class="form-control text-dark font-weight-bold" [value]="'Bs. ' + (comisionServicios | number:'1.2-2')" readonly>
                                 </div>
@@ -711,8 +746,8 @@
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <div class="p-3 rounded-12 border d-flex align-items-center" style="background: rgba(89, 140, 137, 0.05); border-color: rgba(89, 140, 137, 0.2); height: 3.8rem; margin-top: 1.9rem;">
-                                <i class="fas fa-info-circle mr-3" style="font-size: 1.3rem; color: #598c89;"></i>
+                            <div class="pace-info-banner">
+                                <i class="fas fa-info-circle"></i>
                                 <span class="small text-muted font-weight-500">
                                     Valores provenientes de la liquidación actuarial calculada en el Kernel PACE para el beneficiario.
                                 </span>
@@ -770,10 +805,13 @@
                     <div class="row">
                         <div class="col-md-4">
                             <div class="modern-form-group">
-                                <label class="font-weight-600 text-dark">
-                                    <i class="fas fa-file-invoice text-muted mr-1"></i> Partida Presupuestaria
+                                <label>
+                                    <i class="fas fa-file-invoice"></i> Partida Presupuestaria
                                 </label>
                                 <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text"><i class="fas fa-file-invoice"></i></span>
+                                    </div>
                                     <select class="form-control" [(ngModel)]="partidaPresupuestaria">
                                         <option value="01.01.02.01">01.01.02.01 - LIQUIDACIONES Y FINIQUITOS</option>
                                         <option value="01.01.01.01">01.01.01.01 - GASTOS DE PERSONAL MILITAR</option>
@@ -783,20 +821,26 @@
                         </div>
                         <div class="col-md-4">
                             <div class="modern-form-group">
-                                <label class="font-weight-600 text-dark">
-                                    <i class="fas fa-project-diagram text-muted mr-1"></i> Proyecto
+                                <label>
+                                    <i class="fas fa-project-diagram"></i> Proyecto
                                 </label>
                                 <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text"><i class="fas fa-project-diagram"></i></span>
+                                    </div>
                                     <input type="text" class="form-control" [(ngModel)]="proyecto" placeholder="Nombre o código de proyecto...">
                                 </div>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="modern-form-group">
-                                <label class="font-weight-600 text-dark">
-                                    <i class="fas fa-landmark text-muted mr-1"></i> Unidad Ejecutora
+                                <label>
+                                    <i class="fas fa-landmark"></i> Unidad Ejecutora
                                 </label>
                                 <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text"><i class="fas fa-landmark"></i></span>
+                                    </div>
                                     <input type="text" class="form-control" [(ngModel)]="unidadEjecutora" placeholder="Unidad ejecutora...">
                                 </div>
                             </div>
@@ -807,14 +851,14 @@
                     <div class="p-3 rounded-16 border mb-2" style="background: #f8fafc; border-color: #e2e8f0;">
                         <div class="d-flex align-items-center justify-content-between flex-wrap">
                             <div class="d-flex align-items-center mb-2 mb-md-0">
-                                <i class="fas fa-calculator text-primary mr-3" style="font-size: 1.4rem;"></i>
+                                <i class="fas fa-calculator text-verde-titulos mr-3" style="font-size: 1.4rem;"></i>
                                 <div>
                                     <h6 class="font-weight-bold text-dark mb-0">Impacto Neto de Ajustes</h6>
                                     <small class="text-muted">Ajuste Intereses (+) menos Deducción por Deuda y Monto a Recuperar (-)</small>
                                 </div>
                             </div>
                             <div class="text-right">
-                                <span class="badge badge-pill px-3 py-2 font-weight-700" [ngClass]="(ajusteIntereses - montoDeuda - montoRecuperar) >= 0 ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'" style="font-size: 0.95rem;">
+                                <span class="badge-impacto-ajustes" [ngClass]="(ajusteIntereses - montoDeuda - montoRecuperar) >= 0 ? 'impacto-positivo' : 'impacto-negativo'">
                                     {{ (ajusteIntereses - montoDeuda - montoRecuperar) >= 0 ? '+' : '' }} Bs. {{ (ajusteIntereses - montoDeuda - montoRecuperar) | number:'1.2-2' }}
                                 </span>
                             </div>
@@ -824,20 +868,20 @@
             </div>
 
             <!-- Footer del Modal -->
-            <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+            <div class="prest-modal-footer">
                 <div>
                     <span class="text-muted small d-block">Monto Final a Procesar</span>
                     <h5 class="font-weight-bold text-emerald mb-0">
                         Bs. {{ montoNetoLiquidado | number:'1.2-2' }}
                     </h5>
                 </div>
-                <div class="d-flex align-items-center">
-                    <button type="button" class="btn btn-light shadow-sm font-weight-bold px-4 mr-3" style="border-radius: 10px; color: #64748b;" (click)="modal.dismiss()">
+                <div class="prest-modal-actions">
+                    <button type="button" class="btn btn-header-action gray" (click)="modal.dismiss()">
                         Cancelar
                     </button>
-                    <button type="button" class="btn btn-header-action teal shadow-sm px-4 m-0" [disabled]="isProcessingAction" (click)="procesarSolicitud()">
-                        <i class="fas fa-spinner fa-spin mr-2" *ngIf="isProcessingAction"></i>
-                        <i class="fas fa-check-double mr-2" *ngIf="!isProcessingAction"></i>
+                    <button type="button" class="btn btn-header-action teal px-4" [disabled]="isProcessingAction" (click)="procesarSolicitud()">
+                        <i class="fas fa-spinner fa-spin" *ngIf="isProcessingAction"></i>
+                        <i class="fas fa-check-double" *ngIf="!isProcessingAction"></i>
                         {{ isProcessingAction ? 'Procesando...' : 'Procesar Finiquito' }}
                     </button>
                 </div>
@@ -849,12 +893,11 @@
 
 <!-- Modal: Detalle Completo de Orden de Finiquito -->
 <ng-template #modalDetalle let-modal>
-    <div class="modal-content border-0 shadow-lg" style="border-radius: 22px; overflow: hidden;" *ngIf="selectedMilitar">
-        <div class="modal-header border-0 pb-3 pt-4 px-4 bg-white d-flex align-items-center justify-content-between">
+    <div class="modal-content prest-modal-card shadow-lg" *ngIf="selectedMilitar">
+        <div class="modal-header prest-modal-header">
             <div class="d-flex align-items-center">
-                <div class="mr-3 d-flex align-items-center justify-content-center"
-                    style="width: 46px; height: 46px; border-radius: 14px; background: rgba(94, 170, 168, 0.14); color: #4a8b89;">
-                    <i class="fas fa-file-contract" style="font-size: 1.35rem;"></i>
+                <div class="prest-modal-icon mr-3">
+                    <i class="fas fa-file-contract"></i>
                 </div>
                 <div>
                     <h5 class="modal-title font-weight-bold text-dark mb-0">
@@ -863,12 +906,12 @@
                     <p class="text-muted small mb-0">{{ selectedMilitar?.nombre }} · {{ formatCedula(selectedMilitar?.cedula) }}</p>
                 </div>
             </div>
-            <button type="button" class="close text-muted border-0 bg-transparent p-2" style="font-size: 1.4rem;" (click)="modal.dismiss()">
+            <button type="button" class="prest-modal-close" aria-label="Cerrar" (click)="modal.dismiss()">
                 <span aria-hidden="true">&times;</span>
             </button>
         </div>
 
-        <div class="modal-body px-4 pb-4 pt-2 bg-white">
+        <div class="modal-body px-4 pb-4 pt-3 bg-white">
             <div class="militar-modal-card mb-3">
                 <div class="row">
                     <div class="col-md-4 mb-2">
@@ -880,7 +923,7 @@
                         <strong class="text-dark">{{ selectedMilitar?.componente || 'FANB' }}</strong>
                     </div>
                     <div class="col-md-4 mb-2">
-                        <small class="text-muted d-block">Estatus</small>
+                        <small class="text-muted d-block mb-1">Estatus</small>
                         <span [innerHTML]="selectedMilitar?.estatusFormat"></span>
                     </div>
                     <div class="col-md-4 mb-2">
@@ -900,19 +943,19 @@
 
             <div class="row mb-3">
                 <div class="col-md-4 mb-2">
-                    <div class="p-3 rounded-12 border bg-light">
+                    <div class="detalle-meta-box">
                         <small class="text-muted d-block">Partida Presupuestaria</small>
                         <strong class="text-dark">{{ selectedMilitar?.partida || '01.01.02.01' }}</strong>
                     </div>
                 </div>
                 <div class="col-md-4 mb-2">
-                    <div class="p-3 rounded-12 border bg-light">
+                    <div class="detalle-meta-box">
                         <small class="text-muted d-block">Proyecto</small>
                         <strong class="text-dark">{{ selectedMilitar?.proyecto || 'N/A' }}</strong>
                     </div>
                 </div>
                 <div class="col-md-4 mb-2">
-                    <div class="p-3 rounded-12 border bg-light">
+                    <div class="detalle-meta-box">
                         <small class="text-muted d-block">Unidad Ejecutora</small>
                         <strong class="text-dark">{{ selectedMilitar?.unidad_ejecutora || 'N/A' }}</strong>
                     </div>
@@ -921,26 +964,26 @@
 
             <div class="row mb-3">
                 <div class="col-md-4 mb-2">
-                    <div class="p-2 px-3 rounded-12 border">
+                    <div class="detalle-ajuste-box">
                         <small class="text-muted d-block">Ajuste Intereses (+)</small>
                         <strong class="text-success">Bs. {{ (selectedMilitar?.intereses || 0) | number:'1.2-2' }}</strong>
                     </div>
                 </div>
                 <div class="col-md-4 mb-2">
-                    <div class="p-2 px-3 rounded-12 border">
+                    <div class="detalle-ajuste-box">
                         <small class="text-muted d-block">Deducción Deuda (-)</small>
                         <strong class="text-danger">Bs. {{ (selectedMilitar?.deuda || 0) | number:'1.2-2' }}</strong>
                     </div>
                 </div>
                 <div class="col-md-4 mb-2">
-                    <div class="p-2 px-3 rounded-12 border">
+                    <div class="detalle-ajuste-box">
                         <small class="text-muted d-block">Monto a Recuperar (-)</small>
                         <strong class="text-danger">Bs. {{ (selectedMilitar?.monto_recuperar || 0) | number:'1.2-2' }}</strong>
                     </div>
                 </div>
             </div>
 
-            <div class="p-3 rounded-12 border mb-3" style="background: #f8fafc;">
+            <div class="detalle-meta-box mb-3">
                 <small class="text-muted d-block font-weight-bold mb-1">Motivo y Observaciones</small>
                 <div class="text-dark font-weight-600 mb-1">{{ selectedMilitar?.motivo || 'FINIQUITO DE PRESTACIONES' }}</div>
                 <div class="text-muted small" *ngIf="selectedMilitar?.observacion">{{ selectedMilitar?.observacion }}</div>
@@ -949,24 +992,26 @@
                 </div>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center flex-wrap small text-muted mb-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap small text-muted mb-2" style="gap: 0.5rem;">
                 <span><strong>Emisor:</strong> {{ selectedMilitar?.emisor || 'IPSFA' }}</span>
                 <span><strong>Creado por:</strong> {{ selectedMilitar?.usr_creacion || 'N/D' }}</span>
                 <span><strong>Modificado por:</strong> {{ selectedMilitar?.usr_modificacion || 'N/D' }}</span>
             </div>
 
-            <div class="d-flex justify-content-end align-items-center flex-wrap pt-3 border-top">
-                <button *ngIf="currentTabId === '100'" type="button" class="btn btn-header-action teal shadow-sm mr-2"
-                    (click)="generarActaFiniquito(selectedMilitar)">
-                    <i class="fas fa-file-contract mr-2"></i> Acta Finiquito (PDF)
-                </button>
-                <button *ngIf="currentTabId === '100'" type="button" class="btn btn-header-action shadow-sm mr-2 bg-info-soft text-info"
-                    (click)="generarCartaBancoFiniquito(selectedMilitar)">
-                    <i class="fas fa-file-pdf mr-2"></i> Carta a Banco (PDF)
-                </button>
-                <button type="button" class="btn btn-header-action gray shadow-none" (click)="modal.dismiss()">
-                    Cerrar
-                </button>
+            <div class="prest-modal-footer justify-content-end">
+                <div class="prest-modal-actions">
+                    <button *ngIf="currentTabId === '100'" type="button" class="btn btn-header-action teal-soft"
+                        (click)="generarActaFiniquito(selectedMilitar)">
+                        <i class="fas fa-file-contract"></i> Acta Finiquito (PDF)
+                    </button>
+                    <button *ngIf="currentTabId === '100'" type="button" class="btn btn-header-action info-soft"
+                        (click)="generarCartaBancoFiniquito(selectedMilitar)">
+                        <i class="fas fa-file-pdf"></i> Carta a Banco (PDF)
+                    </button>
+                    <button type="button" class="btn btn-header-action gray" (click)="modal.dismiss()">
+                        Cerrar
+                    </button>
+                </div>
             </div>
         </div>
     </div>
