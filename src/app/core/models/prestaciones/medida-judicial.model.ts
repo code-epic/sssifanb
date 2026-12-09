@@ -46,7 +46,6 @@ export interface IMedidaJudicialForm {
   tipo_medida_id?: string | number;
   motivo_id?: string | number;
   f_documento?: string;
-  f_recepcion?: string;
   nro_oficio?: string;
   nro_expediente?: string;
   desc_embargo?: string;
@@ -337,6 +336,14 @@ export const CATALOGO_ESTADOS_VENEZUELA: IEstadoVenezuela[] = [
       { id: 51, nombre: "CABIMAS" },
     ],
   },
+];
+
+export const FORMAS_PAGO_JUDICIALES: ICatalogoItem[] = [
+  { id: 1, nombre: "CHEQUE" },
+  { id: 2, nombre: "DEPÓSITO" },
+  { id: 3, nombre: "EFECTIVO" },
+  { id: 4, nombre: "CHEQUE DE GERENCIA" },
+  { id: 5, nombre: "TRANSFERENCIA" },
 ];
 
 export const MOTIVOS_JUDICIALES_FALLBACK: ICatalogoItem[] = [

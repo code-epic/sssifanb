@@ -5,12 +5,19 @@
     (search)="onMailboxSearch($event)" (tabSwitch)="onMailboxTabSwitch($event)" (refresh)="loadData()">
 
     <ng-container toolbar-actions>
-        <button class="btn btn-pastel-icon-circle mr-2 tooltip-action btn-nuevo-pastel shadow-sm"
-            (click)="toggleView()" ngbTooltip="Nueva Medida Judicial">
+        <button type="button" class="btn btn-sm btn-pastel-icon-circle mr-2 tooltip-action btn-nuevo-pastel shadow-sm"
+            style="width: 36px; height: 36px;" (click)="toggleView()" ngbTooltip="Agregar Medida" container="body"
+            aria-label="Agregar Medida">
             <i class="fas fa-plus"></i>
         </button>
-        <button class="btn btn-pastel-icon-circle tooltip-action btn-csv-emerald shadow-sm"
-            (click)="exportarCSV()" ngbTooltip="Exportar CSV">
+        <button type="button" class="btn btn-sm btn-pastel-icon-circle mr-2 tooltip-action btn-print-soft shadow-sm"
+            style="width: 36px; height: 36px;" (click)="imprimirReporteMedidas()"
+            ngbTooltip="Imprimir Reporte de Medidas" container="body" aria-label="Imprimir Reporte de Medidas">
+            <i class="fas fa-print"></i>
+        </button>
+        <button type="button" class="btn btn-sm btn-pastel-icon-circle tooltip-action btn-csv-emerald shadow-sm"
+            style="width: 36px; height: 36px;" (click)="exportarCSV()" ngbTooltip="Exportar CSV" container="body"
+            aria-label="Exportar CSV">
             <i class="fas fa-file-excel"></i>
         </button>
     </ng-container>
@@ -49,8 +56,7 @@
             <button class="btn btn-filter-cancel mr-2" (click)="mailboxLayout.filterDropdown.close()">
                 Cancelar
             </button>
-            <button class="btn btn-filter-apply"
-                (click)="getMedidasJudiciales(); mailboxLayout.filterDropdown.close()">
+            <button class="btn btn-filter-apply" (click)="getMedidasJudiciales(); mailboxLayout.filterDropdown.close()">
                 Aplicar Filtros
             </button>
         </div>
@@ -144,8 +150,8 @@
                     <div class="input-group-prepend">
                         <span class="input-group-text"><i class="fas fa-user text-verde-titulos"></i></span>
                     </div>
-                    <input type="text" class="form-control text-dark font-weight-bold"
-                        [value]="militarNombreCompleto" readonly>
+                    <input type="text" class="form-control text-dark font-weight-bold" [value]="militarNombreCompleto"
+                        readonly>
                 </div>
             </div>
         </div>
@@ -168,8 +174,13 @@
         <div class="col-md-3">
             <div class="modern-form-group mb-0">
                 <label>Fecha de Ingreso</label>
-                <app-pastel-datepicker class="prest-datepicker prest-datepicker-readonly"
-                    [ngModel]="militarData?.fingreso" iconClass="fas fa-calendar-check"></app-pastel-datepicker>
+                <div class="input-group">
+                    <div class="input-group-prepend">
+                        <span class="input-group-text"><i class="fas fa-calendar-check text-verde-titulos"></i></span>
+                    </div>
+                    <input type="text" class="form-control text-dark font-weight-bold"
+                        [value]="militarData?.fingreso ? formatFechaDisplay(militarData?.fingreso) : ''" readonly>
+                </div>
             </div>
         </div>
         <div class="col-md-5">
@@ -179,8 +190,8 @@
                     <div class="input-group-prepend">
                         <span class="input-group-text"><i class="fas fa-shield-alt text-verde-titulos"></i></span>
                     </div>
-                    <input type="text" class="form-control text-dark font-weight-bold"
-                        [value]="militarComponente" readonly>
+                    <input type="text" class="form-control text-dark font-weight-bold" [value]="militarComponente"
+                        readonly>
                 </div>
             </div>
         </div>
@@ -192,8 +203,7 @@
                     <div class="input-group-prepend">
                         <span class="input-group-text"><i class="fas fa-star text-verde-titulos"></i></span>
                     </div>
-                    <input type="text" class="form-control text-dark font-weight-bold"
-                        [value]="militarGrado" readonly>
+                    <input type="text" class="form-control text-dark font-weight-bold" [value]="militarGrado" readonly>
                 </div>
             </div>
         </div>
@@ -203,12 +213,21 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap mt-4 mb-4 px-3" style="gap: 0.75rem;"
         *ngIf="militarData">
         <div class="flex-grow-1">
+            <div *ngIf="isLoadingSituacion" class="small text-muted font-weight-600">
+                <i class="fas fa-spinner fa-spin mr-1 text-verde-titulos"></i> Validando situación militar...
+            </div>
             <div *ngIf="advertenciaSituacionMilitar" class="alert-banner-amber">
                 <i class="fas fa-exclamation-triangle"></i>
                 <span>{{ advertenciaSituacionMilitar }}</span>
             </div>
+            <div *ngIf="avisoRetiradoSinFiniquito" class="alert-banner-info">
+                <i class="fas fa-info-circle"></i>
+                <span>{{ avisoRetiradoSinFiniquito }}</span>
+            </div>
         </div>
-        <button class="btn btn-header-action teal px-5 ml-auto" (click)="solicitarMedida()">
+        <button type="button" class="btn btn-header-action teal px-5 ml-auto" [disabled]="!puedeRegistrarNuevaMedida"
+            [ngbTooltip]="!puedeRegistrarNuevaMedida && !isLoadingSituacion ? 'Militar Retirado (requiere situación Activo - código 201)' : ''"
+            container="body" (click)="solicitarMedida()">
             <i class="fas fa-gavel"></i> Registrar Nueva Medida
         </button>
     </div>
@@ -216,7 +235,8 @@
     <!-- CARD: Histórico de Medidas Judiciales -->
     <div class="card shadow-sm border-0 fade-in mt-3"
         style="border-radius: 20px; background: rgba(255, 255, 255, 0.95);" *ngIf="militarData">
-        <div class="card-header bg-transparent border-0 pt-4 pb-2 px-4 d-flex align-items-center justify-content-between flex-wrap">
+        <div
+            class="card-header bg-transparent border-0 pt-4 pb-2 px-4 d-flex align-items-center justify-content-between flex-wrap">
             <div class="d-flex align-items-center">
                 <div class="icon-circle shadow-sm text-white mr-3"
                     style="background: linear-gradient(135deg, #5eaaa8 0%, #4a8b89 100%);">
@@ -250,7 +270,8 @@
                 </div>
                 <div>
                     <h5 class="modal-title font-weight-bold text-dark mb-0" style="font-size: 1.18rem;">
-                        {{ isCloneMode ? 'Nueva Medida Judicial (Basada en Registro Previo)' : 'Determinación de Medida Judicial' }}
+                        {{ isCloneMode ? 'Nueva Medida Judicial (Basada en Registro Previo)' : 'Determinación de Medida
+                        Judicial' }}
                     </h5>
                     <p class="text-muted small mb-0 font-weight-500">
                         Registro y retención judicial conforme al Art. 7 y Art. 57 de la Ley Negro Primero
@@ -267,7 +288,9 @@
             <div *ngIf="isCloneMode" class="alert-banner-info mb-3">
                 <i class="fas fa-info-circle"></i>
                 <span>
-                    Esta acción registra una <strong>nueva medida judicial</strong>. Si desea sustituir una medida activa previa, recuérdela inactivar en estatus <strong>INACTIVO (221)</strong> e ingrese el nuevo N° de Oficio.
+                    Esta acción registra una <strong>nueva medida judicial</strong>. Si desea sustituir una medida
+                    activa previa, recuérdela inactivar en estatus <strong>INACTIVO (221)</strong> e ingrese el nuevo N°
+                    de Oficio.
                 </span>
             </div>
 
@@ -294,46 +317,6 @@
                         <span class="small text-muted font-weight-600">
                             <i class="fas fa-spinner fa-spin mr-1 text-verde-titulos"></i> Consultando saldo PACE...
                         </span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tarjetas KPI Financieras PACE (si están disponibles) -->
-            <div class="row align-items-stretch mb-3" *ngIf="calculosData">
-                <div class="col-md-3 col-6 mb-2">
-                    <div class="judicial-kpi-card">
-                        <div class="kpi-label">
-                            <span>Asig. Antigüedad</span>
-                            <i class="fas fa-coins text-info"></i>
-                        </div>
-                        <div class="kpi-val">Bs. {{ totalAsignacionAntiguedad | number:'1.2-2' }}</div>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6 mb-2">
-                    <div class="judicial-kpi-card">
-                        <div class="kpi-label">
-                            <span>Depositado Banco</span>
-                            <i class="fas fa-university text-primary"></i>
-                        </div>
-                        <div class="kpi-val">Bs. {{ totalDepositadoBanco | number:'1.2-2' }}</div>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6 mb-2">
-                    <div class="judicial-kpi-card">
-                        <div class="kpi-label">
-                            <span>Embargos Previos</span>
-                            <i class="fas fa-gavel text-amber"></i>
-                        </div>
-                        <div class="kpi-val text-amber">Bs. {{ totalEmbargosPrevios | number:'1.2-2' }}</div>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6 mb-2">
-                    <div class="judicial-kpi-card kpi-highlight">
-                        <div class="kpi-label">
-                            <span>Saldo Disponible</span>
-                            <i class="fas fa-wallet text-emerald"></i>
-                        </div>
-                        <div class="kpi-val">Bs. {{ saldoDisponibleMilitar | number:'1.2-2' }}</div>
                     </div>
                 </div>
             </div>
@@ -378,7 +361,8 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="modern-form-group">
-                                <label><i class="fas fa-gavel"></i> Tipo de Medida <span class="text-danger">*</span></label>
+                                <label><i class="fas fa-gavel"></i> Tipo de Medida <span
+                                        class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-list-ul"></i></span>
@@ -394,37 +378,19 @@
                         </div>
                         <div class="col-md-6">
                             <div class="modern-form-group">
-                                <label><i class="fas fa-balance-scale"></i> Motivo de la Medida <span class="text-danger">*</span></label>
-                                <div class="input-group">
-                                    <div class="input-group-prepend">
-                                        <span class="input-group-text"><i class="fas fa-tags"></i></span>
-                                    </div>
-                                    <select class="form-control" [(ngModel)]="medidaForm.motivo_id">
-                                        <option *ngFor="let m of motivosDisponibles" [value]="m.id">{{ m.nombre }}</option>
-                                    </select>
-                                </div>
+                                <label><i class="far fa-calendar-alt"></i> Fecha Documento <span
+                                        class="text-danger">*</span></label>
+                                <app-pastel-datepicker class="prest-datepicker" [(ngModel)]="medidaForm.f_documento"
+                                    iconClass="fas fa-calendar-alt" placeholder="DD/MM/YYYY"></app-pastel-datepicker>
                             </div>
                         </div>
                     </div>
 
                     <div class="row">
-                        <div class="col-md-3">
+                        <div class="col-md-6">
                             <div class="modern-form-group">
-                                <label><i class="far fa-calendar-alt"></i> Fecha Documento <span class="text-danger">*</span></label>
-                                <app-pastel-datepicker class="prest-datepicker" [(ngModel)]="medidaForm.f_documento"
-                                    iconClass="fas fa-calendar-alt" placeholder="DD/MM/YYYY"></app-pastel-datepicker>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="modern-form-group">
-                                <label><i class="far fa-calendar-check"></i> Fecha Recepción</label>
-                                <app-pastel-datepicker class="prest-datepicker" [(ngModel)]="medidaForm.f_recepcion"
-                                    iconClass="fas fa-calendar-check" placeholder="DD/MM/YYYY"></app-pastel-datepicker>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="modern-form-group">
-                                <label><i class="fas fa-file-alt"></i> N° de Oficio <span class="text-danger">*</span></label>
+                                <label><i class="fas fa-file-alt"></i> N° de Oficio <span
+                                        class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-hashtag"></i></span>
@@ -434,9 +400,10 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-6">
                             <div class="modern-form-group">
-                                <label><i class="fas fa-folder"></i> Expediente Judicial <span class="text-danger">*</span></label>
+                                <label><i class="fas fa-folder"></i> Expediente Judicial <span
+                                        class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-folder-open"></i></span>
@@ -451,7 +418,8 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="modern-form-group mb-1">
-                                <label><i class="fas fa-align-left"></i> Descripción del Embargo / Mandato Judicial</label>
+                                <label><i class="fas fa-align-left"></i> Descripción del Embargo / Mandato
+                                    Judicial <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <textarea class="form-control prest-textarea" rows="3"
                                         placeholder="Detalles, términos y observaciones del mandato judicial..."
@@ -466,7 +434,8 @@
                 <div *ngIf="currentModalStep === 2">
                     <label class="small font-weight-bold text-muted text-uppercase mb-2 d-block"
                         style="letter-spacing: 0.45px;">
-                        <i class="fas fa-calculator text-verde-titulos mr-1"></i> Modalidad de Cálculo Ordenada por el Tribunal
+                        <i class="fas fa-calculator text-verde-titulos mr-1"></i> Modalidad de Cálculo Ordenada por el
+                        Tribunal
                     </label>
                     <div class="modalidad-grid">
                         <button type="button" class="modalidad-option"
@@ -481,14 +450,12 @@
                             <i class="fas fa-money-bill-wave"></i>
                             <span>Monto Fijo (Bs.)</span>
                         </button>
-                        <button type="button" class="modalidad-option"
-                            [class.active]="modalidadCalculo === 'SALARIOS'"
+                        <button type="button" class="modalidad-option" [class.active]="modalidadCalculo === 'SALARIOS'"
                             (click)="setModalidadCalculo('SALARIOS')">
                             <i class="fas fa-calendar-week"></i>
                             <span>Salarios × Meses</span>
                         </button>
-                        <button type="button" class="modalidad-option"
-                            [class.active]="modalidadCalculo === 'UT'"
+                        <button type="button" class="modalidad-option" [class.active]="modalidadCalculo === 'UT'"
                             (click)="setModalidadCalculo('UT')">
                             <i class="fas fa-coins"></i>
                             <span>Unidades Trib.</span>
@@ -498,16 +465,16 @@
                     <div class="row">
                         <div class="col-md-4">
                             <div class="modern-form-group">
-                                <label><i class="fas fa-credit-card"></i> Forma de Pago <span class="text-danger">*</span></label>
+                                <label><i class="fas fa-credit-card"></i> Forma de Pago <span
+                                        class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-money-check-alt"></i></span>
                                     </div>
                                     <select class="form-control" [(ngModel)]="medidaForm.forma_pago_id">
                                         <option value="" disabled>Seleccione Forma de Pago...</option>
-                                        <option value="1">CHEQUE</option>
-                                        <option value="2">DEPÓSITO</option>
-                                        <option value="3">TRANSFERENCIA</option>
+                                        <option *ngFor="let fp of formasPagoCatalogo" [value]="fp.id">{{ fp.nombre }}
+                                        </option>
                                     </select>
                                 </div>
                             </div>
@@ -515,7 +482,8 @@
 
                         <div class="col-md-4" *ngIf="modalidadCalculo === 'PORCENTAJE'">
                             <div class="modern-form-group">
-                                <label><i class="fas fa-percentage"></i> Porcentaje (%) <span class="text-danger">*</span></label>
+                                <label><i class="fas fa-percentage"></i> Porcentaje (%) <span
+                                        class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-percent"></i></span>
@@ -535,7 +503,8 @@
 
                         <div class="col-md-4" *ngIf="modalidadCalculo === 'UT'">
                             <div class="modern-form-group">
-                                <label><i class="fas fa-coins"></i> Unidades Tributarias <span class="text-danger">*</span></label>
+                                <label><i class="fas fa-coins"></i> Unidades Tributarias <span
+                                        class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-coins"></i></span>
@@ -548,7 +517,8 @@
 
                         <div class="col-md-4" *ngIf="modalidadCalculo === 'SALARIOS'">
                             <div class="modern-form-group">
-                                <label><i class="fas fa-calendar-alt"></i> Mensualidades <span class="text-danger">*</span></label>
+                                <label><i class="fas fa-calendar-alt"></i> Mensualidades <span
+                                        class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-calendar-day"></i></span>
@@ -561,7 +531,8 @@
 
                         <div class="col-md-4" *ngIf="modalidadCalculo === 'SALARIOS'">
                             <div class="modern-form-group">
-                                <label><i class="fas fa-wallet"></i> Salario Base (Bs.) <span class="text-danger">*</span></label>
+                                <label><i class="fas fa-wallet"></i> Salario Base (Bs.) <span
+                                        class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-money-bill"></i></span>
@@ -580,7 +551,8 @@
 
                         <div [ngClass]="modalidadCalculo === 'MONTO_FIJO' ? 'col-md-8' : 'col-md-4'">
                             <div class="modern-form-group">
-                                <label><i class="fas fa-coins"></i> Monto Total a Retener (Bs.) <span class="text-danger">*</span></label>
+                                <label><i class="fas fa-coins"></i> Monto Total a Retener (Bs.) <span
+                                        class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text font-weight-bold">Bs.</span>
@@ -595,7 +567,9 @@
                     <div *ngIf="excedeSaldoDisponible" class="alert-banner-amber mb-2">
                         <i class="fas fa-exclamation-triangle"></i>
                         <span>
-                            El monto ingresado (Bs. {{ medidaForm.total_monto | number:'1.2-2' }}) supera el saldo disponible actual del militar (Bs. {{ saldoDisponibleMilitar | number:'1.2-2' }}). Verifique antes de registrar.
+                            El monto ingresado (Bs. {{ medidaForm.total_monto | number:'1.2-2' }}) supera el saldo
+                            disponible actual del militar (Bs. {{ saldoDisponibleMilitar | number:'1.2-2' }}). Verifique
+                            antes de registrar.
                         </span>
                     </div>
                 </div>
@@ -605,7 +579,8 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="modern-form-group">
-                                <label><i class="fas fa-landmark"></i> Juzgado / Institución Judicial <span class="text-danger">*</span></label>
+                                <label><i class="fas fa-landmark"></i> Juzgado / Institución Judicial <span
+                                        class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-landmark"></i></span>
@@ -618,35 +593,8 @@
                         </div>
                         <div class="col-md-6">
                             <div class="modern-form-group">
-                                <label><i class="fas fa-building"></i> Circuito / Descripción de la Institución</label>
-                                <div class="input-group">
-                                    <div class="input-group-prepend">
-                                        <span class="input-group-text"><i class="fas fa-building"></i></span>
-                                    </div>
-                                    <input type="text" class="form-control"
-                                        placeholder="Ej: Circuito Judicial de Protección / Civil"
-                                        [(ngModel)]="medidaForm.desc_institucion">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="modern-form-group">
-                                <label><i class="fas fa-user-tie"></i> Nombre de la Autoridad / Juez</label>
-                                <div class="input-group">
-                                    <div class="input-group-prepend">
-                                        <span class="input-group-text"><i class="fas fa-user-tie"></i></span>
-                                    </div>
-                                    <input type="text" class="form-control" placeholder="Ej: Dr. Carlos Mendoza"
-                                        [(ngModel)]="medidaForm.nombre_autoridad">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="modern-form-group">
-                                <label><i class="fas fa-id-badge"></i> Cargo de la Autoridad</label>
+                                <label><i class="fas fa-id-badge"></i> Cargo de la Autoridad <span
+                                        class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-id-badge"></i></span>
@@ -661,45 +609,57 @@
                     <div class="row">
                         <div class="col-md-4">
                             <div class="modern-form-group mb-1">
-                                <label><i class="fas fa-map"></i> Estado</label>
+                                <label><i class="fas fa-map"></i> Estado <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-map-marked-alt"></i></span>
                                     </div>
-                                    <select class="form-control" [(ngModel)]="medidaForm.estado_id"
-                                        (ngModelChange)="onEstadoChange()">
-                                        <option value="" disabled>Seleccione Estado...</option>
-                                        <option *ngFor="let est of estadosCatalogo" [value]="est.id">{{ est.nombre }}</option>
+                                    <select class="form-control" [ngModel]="medidaForm.estado_id"
+                                        [disabled]="isLoadingEstados" (ngModelChange)="onEstadoChange($event)">
+                                        <option value="" disabled>
+                                            {{ isLoadingEstados ? 'Cargando estados...' : 'Seleccione Estado...' }}
+                                        </option>
+                                        <option *ngFor="let est of estadosCatalogo" [value]="est.id">{{ est.nombre }}
+                                        </option>
                                     </select>
                                 </div>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="modern-form-group mb-1">
-                                <label><i class="fas fa-city"></i> Ciudad</label>
+                                <label><i class="fas fa-city"></i> Ciudad <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-city"></i></span>
                                     </div>
-                                    <select class="form-control" [(ngModel)]="medidaForm.ciudad_id"
-                                        [disabled]="ciudadesFiltradas.length === 0">
-                                        <option value="" disabled>Seleccione Ciudad...</option>
-                                        <option *ngFor="let ciu of ciudadesFiltradas" [value]="ciu.id">{{ ciu.nombre }}</option>
+                                    <select class="form-control" [ngModel]="medidaForm.ciudad_id"
+                                        [disabled]="isLoadingCiudades || ciudadesFiltradas.length === 0"
+                                        (ngModelChange)="onCiudadChange($event)">
+                                        <option value="" disabled>
+                                            {{ isLoadingCiudades ? 'Cargando ciudades...' : 'Seleccione Ciudad...' }}
+                                        </option>
+                                        <option *ngFor="let ciu of ciudadesFiltradas" [value]="ciu.id">{{ ciu.nombre }}
+                                        </option>
                                     </select>
                                 </div>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="modern-form-group mb-1">
-                                <label><i class="fas fa-map-marker-alt"></i> Municipio</label>
+                                <label><i class="fas fa-map-marker-alt"></i> Municipio <span
+                                        class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-map-pin"></i></span>
                                     </div>
                                     <select class="form-control" [(ngModel)]="medidaForm.municipio_id"
-                                        [disabled]="municipiosFiltrados.length === 0">
-                                        <option value="" disabled>Seleccione Municipio...</option>
-                                        <option *ngFor="let mun of municipiosFiltrados" [value]="mun.id">{{ mun.nombre }}</option>
+                                        [disabled]="isLoadingMunicipios || municipiosFiltrados.length === 0">
+                                        <option value="" disabled>
+                                            {{ isLoadingMunicipios ? 'Cargando municipios...' : 'Seleccione
+                                            Municipio...' }}
+                                        </option>
+                                        <option *ngFor="let mun of municipiosFiltrados" [value]="mun.id">{{ mun.nombre
+                                            }}</option>
                                     </select>
                                 </div>
                             </div>
@@ -837,10 +797,12 @@
                 </div>
                 <div>
                     <h5 class="modal-title font-weight-bold text-dark mb-0">
-                        Expediente Judicial · {{ selectedRecord?.expediente || selectedRecord?.nro_expediente || 'S/N' }}
+                        Expediente Judicial · {{ selectedRecord?.expediente || selectedRecord?.nro_expediente || 'S/N'
+                        }}
                     </h5>
                     <p class="text-muted small mb-0">
-                        Oficio {{ selectedRecord?.oficio || selectedRecord?.nro_oficio || 'S/N' }} · {{ selectedRecord?.tipo || 'MEDIDA JUDICIAL' }}
+                        Oficio {{ selectedRecord?.oficio || selectedRecord?.nro_oficio || 'S/N' }} · {{
+                        selectedRecord?.tipo || 'MEDIDA JUDICIAL' }}
                     </p>
                 </div>
             </div>
@@ -855,12 +817,15 @@
                     <div class="col-md-5 mb-2">
                         <small class="text-muted d-block">Titular Militar</small>
                         <strong class="text-dark">{{ selectedRecord?.titularNombre || 'S/N' }}</strong>
-                        <div class="small text-muted">C.I. {{ formatCedula(selectedRecord?.cedula) }} · {{ selectedRecord?.grado || 'N/D' }}</div>
+                        <div class="small text-muted">C.I. {{ formatCedula(selectedRecord?.cedula) }} · {{
+                            selectedRecord?.grado || 'N/D' }}</div>
                     </div>
                     <div class="col-md-4 mb-2">
                         <small class="text-muted d-block">Beneficiario Judicial</small>
-                        <strong class="text-dark">{{ selectedRecord?.nombre || selectedRecord?.n_beneficiario || 'S/N' }}</strong>
-                        <div class="small text-muted">C.I. {{ formatCedula(selectedRecord?.ci_beneficiario) }} · {{ getParentescoLabel(selectedRecord?.parentesco_id) }}</div>
+                        <strong class="text-dark">{{ selectedRecord?.nombre || selectedRecord?.n_beneficiario || 'S/N'
+                            }}</strong>
+                        <div class="small text-muted">C.I. {{ formatCedula(selectedRecord?.ci_beneficiario) }} · {{
+                            getParentescoLabel(selectedRecord?.parentesco_id) }}</div>
                     </div>
                     <div class="col-md-3 mb-2 text-md-right">
                         <small class="text-muted d-block mb-1">Estatus</small>
@@ -873,13 +838,15 @@
                 <div class="col-md-3 col-6 mb-2">
                     <div class="detalle-meta-box">
                         <small class="text-muted d-block">Monto Total</small>
-                        <strong class="text-emerald">Bs. {{ (selectedRecord?.total_monto || 0) | number:'1.2-2' }}</strong>
+                        <strong class="text-emerald">Bs. {{ (selectedRecord?.total_monto || 0) | number:'1.2-2'
+                            }}</strong>
                     </div>
                 </div>
                 <div class="col-md-3 col-6 mb-2">
                     <div class="detalle-meta-box">
                         <small class="text-muted d-block">Fecha Documento</small>
-                        <strong class="text-dark">{{ selectedRecord?.fechaDoc || formatFechaDisplay(selectedRecord?.f_documento) }}</strong>
+                        <strong class="text-dark">{{ selectedRecord?.fechaDoc ||
+                            formatFechaDisplay(selectedRecord?.f_documento) }}</strong>
                     </div>
                 </div>
                 <div class="col-md-3 col-6 mb-2">
@@ -892,7 +859,10 @@
                     <div class="detalle-meta-box">
                         <small class="text-muted d-block">Parámetro</small>
                         <strong class="text-dark">
-                            {{ selectedRecord?.porcentaje > 0 ? (selectedRecord.porcentaje + '%') : (selectedRecord?.unidad_tributaria > 0 ? (selectedRecord.unidad_tributaria + ' U.T.') : (selectedRecord?.mensualidades > 0 ? (selectedRecord.mensualidades + ' mes(es)') : 'Monto Fijo')) }}
+                            {{ selectedRecord?.porcentaje > 0 ? (selectedRecord.porcentaje + '%') :
+                            (selectedRecord?.unidad_tributaria > 0 ? (selectedRecord.unidad_tributaria + ' U.T.') :
+                            (selectedRecord?.mensualidades > 0 ? (selectedRecord.mensualidades + ' mes(es)') : 'Monto
+                            Fijo')) }}
                         </strong>
                     </div>
                 </div>
@@ -902,8 +872,10 @@
                 <div class="col-md-6 mb-2">
                     <div class="detalle-meta-box">
                         <small class="text-muted d-block">Tribunal / Institución</small>
-                        <strong class="text-dark d-block">{{ selectedRecord?.institucion || selectedRecord?.desc_institucion || 'N/D' }}</strong>
-                        <small class="text-muted" *ngIf="selectedRecord?.desc_institucion && selectedRecord?.desc_institucion !== selectedRecord?.institucion">
+                        <strong class="text-dark d-block">{{ selectedRecord?.institucion ||
+                            selectedRecord?.desc_institucion || 'N/D' }}</strong>
+                        <small class="text-muted"
+                            *ngIf="selectedRecord?.desc_institucion && selectedRecord?.desc_institucion !== selectedRecord?.institucion">
                             {{ selectedRecord?.desc_institucion }}
                         </small>
                     </div>
@@ -912,7 +884,8 @@
                     <div class="detalle-meta-box">
                         <small class="text-muted d-block">Autoridad / Juez</small>
                         <strong class="text-dark d-block">{{ selectedRecord?.nombre_autoridad || 'N/D' }}</strong>
-                        <small class="text-muted">{{ selectedRecord?.cargo_autoridad || 'Sin cargo especificado' }}</small>
+                        <small class="text-muted">{{ selectedRecord?.cargo_autoridad || 'Sin cargo especificado'
+                            }}</small>
                     </div>
                 </div>
             </div>
@@ -927,16 +900,24 @@
 
             <div class="detalle-meta-box mb-3">
                 <small class="text-muted d-block font-weight-bold mb-1">Descripción del Embargo / Observaciones</small>
-                <div class="text-dark small">{{ selectedRecord?.desc_embargo || selectedRecord?.observacion || 'Sin observaciones registradas.' }}</div>
+                <div class="text-dark small">{{ selectedRecord?.desc_embargo || selectedRecord?.observacion || 'Sin
+                    observaciones registradas.' }}</div>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center flex-wrap small text-muted mb-1" style="gap: 0.5rem;">
+            <div class="d-flex justify-content-between align-items-center flex-wrap small text-muted mb-1"
+                style="gap: 0.5rem;">
                 <span><strong>Creado por:</strong> {{ selectedRecord?.usr_creacion || 'N/D' }}</span>
                 <span><strong>Fecha creación:</strong> {{ formatFechaDisplay(selectedRecord?.f_creacion) }}</span>
             </div>
 
             <div class="prest-modal-footer justify-content-end">
                 <div class="prest-modal-actions">
+                    <button type="button" class="btn btn-header-action teal" [disabled]="isGeneratingPdf"
+                        (click)="imprimirMedidaIndividual(selectedRecord)">
+                        <i class="fas fa-spinner fa-spin" *ngIf="isGeneratingPdf"></i>
+                        <i class="fas fa-print" *ngIf="!isGeneratingPdf"></i>
+                        {{ isGeneratingPdf ? 'Generando PDF...' : 'Imprimir Medida Judicial' }}
+                    </button>
                     <button type="button" class="btn btn-header-action teal-soft" *ngIf="!isNewRecordView"
                         (click)="irAlHistorialDesdeDetalle(selectedRecord)">
                         <i class="fas fa-history"></i> Ver Historial Militar
@@ -959,14 +940,17 @@
             </div>
             <h4 class="font-weight-bold text-dark mb-2">{{ cambioEstatusCfg.titulo }}</h4>
             <p class="text-muted font-weight-500 mb-3" style="font-size: 0.94rem;">
-                Medida de <strong>{{ selectedRecord?.titularNombre || selectedRecord?.cedula }}</strong> (Beneficiario: <strong>{{ selectedRecord?.nombre }}</strong> · Oficio <strong>{{ selectedRecord?.oficio }}</strong>).
+                Medida de <strong>{{ selectedRecord?.titularNombre || selectedRecord?.cedula }}</strong> (Beneficiario:
+                <strong>{{ selectedRecord?.nombre }}</strong> · Oficio <strong>{{ selectedRecord?.oficio }}</strong>).
                 {{ cambioEstatusCfg.descripcion }}
             </p>
 
             <div *ngIf="medidasMismaFechaCount > 1" class="alert-banner-amber text-left mb-4">
                 <i class="fas fa-exclamation-triangle"></i>
                 <span>
-                    Atención: se detectaron <strong>{{ medidasMismaFechaCount }} medidas</strong> para la misma cédula y fecha de documento ({{ formatFechaDisplay(selectedRecord?.f_documento) }}). Esta actualización afectará a todas ellas.
+                    Atención: se detectaron <strong>{{ medidasMismaFechaCount }} medidas</strong> para la misma cédula y
+                    fecha de documento ({{ formatFechaDisplay(selectedRecord?.f_documento) }}). Esta actualización
+                    afectará a todas ellas.
                 </span>
             </div>
 
@@ -994,15 +978,18 @@
             </div>
             <h4 class="font-weight-bold text-dark mb-2">¿Marcar Medida como Ejecutada?</h4>
             <p class="text-muted font-weight-500 mb-3" style="font-size: 0.94rem;">
-                Se actualizará la medida judicial de <strong>{{ selectedRecord?.titularNombre || selectedRecord?.cedula }}</strong>
-                (Oficio <strong>{{ selectedRecord?.oficio }}</strong> · Beneficiario <strong>{{ selectedRecord?.nombre }}</strong>)
+                Se actualizará la medida judicial de <strong>{{ selectedRecord?.titularNombre || selectedRecord?.cedula
+                    }}</strong>
+                (Oficio <strong>{{ selectedRecord?.oficio }}</strong> · Beneficiario <strong>{{ selectedRecord?.nombre
+                    }}</strong>)
                 a estatus terminal <strong>EJECUTADA / PAGADA (223)</strong>.
             </p>
 
             <div *ngIf="medidasMismaFechaCount > 1" class="alert-banner-amber text-left mb-4">
                 <i class="fas fa-exclamation-triangle"></i>
                 <span>
-                    Atención: existen <strong>{{ medidasMismaFechaCount }} medidas</strong> con la misma cédula y fecha de documento ({{ formatFechaDisplay(selectedRecord?.f_documento) }}). Todas pasarán a estatus 223.
+                    Atención: existen <strong>{{ medidasMismaFechaCount }} medidas</strong> con la misma cédula y fecha
+                    de documento ({{ formatFechaDisplay(selectedRecord?.f_documento) }}). Todas pasarán a estatus 223.
                 </span>
             </div>
 
@@ -1065,3 +1052,6 @@
         </div>
     </div>
 </ng-template>
+
+<!-- COMPONENTE GENERADOR PDF (Individual + Reporte Consolidado) -->
+<app-medida-judicial-pdf #medidaJudicialPdf [usuario]="usuarioActual"></app-medida-judicial-pdf>

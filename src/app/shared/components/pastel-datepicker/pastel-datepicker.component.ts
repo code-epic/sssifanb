@@ -156,14 +156,30 @@ export class PastelDatepickerComponent implements ControlValueAccessor {
 
         input.value = formattedValue;
 
+        if (value.length < 8) {
+            this.dateStruct = null;
+            this.onChange(null);
+            return;
+        }
+
         const parsed = this.parserFormatter.parse(formattedValue);
         if (parsed && parsed.year > 1900 && parsed.month >= 1 && parsed.month <= 12 && parsed.day >= 1 && parsed.day <= 31) {
-            this.dateStruct = parsed;
-            const y = parsed.year;
-            const m = padNumber(parsed.month);
-            const d = padNumber(parsed.day);
-            this.onChange(`${y}-${m}-${d}`);
+            const checkDate = new Date(parsed.year, parsed.month - 1, parsed.day);
+            const esValida =
+                checkDate.getFullYear() === parsed.year &&
+                checkDate.getMonth() === parsed.month - 1 &&
+                checkDate.getDate() === parsed.day;
+            if (esValida) {
+                this.dateStruct = parsed;
+                const y = parsed.year;
+                const m = padNumber(parsed.month);
+                const d = padNumber(parsed.day);
+                this.onChange(`${y}-${m}-${d}`);
+                return;
+            }
         }
+        this.dateStruct = null;
+        this.onChange(null);
     }
 
     onInputFocus(event: FocusEvent) {

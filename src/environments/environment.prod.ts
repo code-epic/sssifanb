@@ -26,6 +26,7 @@ export const environment = {
     CONSULTAR_AFILIADO_AUTORIDAD: "IPSFA_CMilitaryAuthority",
     ACTUALIZAR_AFILIADO_AUTORIDAD: "IPSFA_UMilitaryAuthority",
     FINIQUITOS_NOMINA: "IPSFA_CFiniquitosNomina",
+    GENERAR_NOMINA_PATRIA: "Fnx_GenerarNominaPatria",
     LISTAR_FIDEICOMITENTES: "IPSFA_LFideicomitentes",
     LISTAR_FIDEICOMITENTES_POR_COMPONENTE:
       "IPSFA_LFideicomitentesPorComponente",
@@ -51,6 +52,9 @@ export const environment = {
     CONSULTAR_RETIRADOS_FIDEICOMISO: "IPSFA_CRetiradosFideicomiso",
     INSERTAR_MEDIDA_JUDICIAL: "IPSFA_IMedidasJudiciales",
     ACTUALIZAR_MEDIDA_JUDICIAL_ESTATUS: "IPSFA_UMedidasJudicialesEstatus",
+    LISTAR_ESTADOS: "IPSFA_CEstados",
+    LISTAR_CIUDADES: "IPSFA_CCiudades",
+    LISTAR_MUNICIPIOS: "IPSFA_CMunicipios",
   },
   subPath: {
     login: "wusuario/loginV2",

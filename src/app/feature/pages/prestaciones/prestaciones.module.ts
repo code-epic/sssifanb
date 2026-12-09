@@ -14,7 +14,7 @@ import { PatriaComponent } from './patria/patria.component';
 import { FideicomitentesComponent } from './fideicomitentes/fideicomitentes.component';
 import { SimuladorComponent } from './simulador/simulador.component';
 
-import { NgbDropdownModule, NgbModalModule } from '@ng-bootstrap/ng-bootstrap';
+import { NgbDropdownModule, NgbModalModule, NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap';
 import { PastelDatepickerComponent } from 'src/app/shared/components/pastel-datepicker/pastel-datepicker.component';
 import { DynamicTableComponent } from 'src/app/shared/components/dynamic-table/dynamic-table.component';
 import { MailboxLayoutComponent } from 'src/app/shared/components/mailbox-layout/mailbox-layout.component';
@@ -25,6 +25,7 @@ import { PuntoCuentaComponent } from './anticipos/pdf/punto-cuenta.component';
 import { CartaBancoComponent } from './anticipos/pdf/carta-banco.component';
 import { ActaFiniquitoComponent } from './finiquitos/pdf/acta-finiquito.component';
 import { CartaBancoFiniquitoComponent } from './finiquitos/pdf/carta-banco-finiquito.component';
+import { MedidaJudicialPdfComponent } from './judiciales/pdf/medida-judicial-pdf.component';
 
 @NgModule({
     declarations: [
@@ -47,6 +48,7 @@ import { CartaBancoFiniquitoComponent } from './finiquitos/pdf/carta-banco-finiq
         ReactiveFormsModule,
         NgbDropdownModule,
         NgbModalModule,
+        NgbTooltipModule,
         PastelDatepickerComponent,
         DynamicTableComponent,
         MailboxLayoutComponent,
@@ -54,7 +56,8 @@ import { CartaBancoFiniquitoComponent } from './finiquitos/pdf/carta-banco-finiq
         PuntoCuentaComponent,
         CartaBancoComponent,
         ActaFiniquitoComponent,
-        CartaBancoFiniquitoComponent
+        CartaBancoFiniquitoComponent,
+        MedidaJudicialPdfComponent
     ]
 })
 export class PrestacionesModule { }

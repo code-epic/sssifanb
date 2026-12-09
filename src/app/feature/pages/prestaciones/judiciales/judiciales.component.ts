@@ -19,6 +19,7 @@ import { environment } from "src/environments/environment";
 import { IAPICore } from "src/app/core/models/api/api-model";
 import {
   CATALOGO_ESTADOS_VENEZUELA,
+  FORMAS_PAGO_JUDICIALES,
   ICatalogoItem,
   IEstadoVenezuela,
   IMedidaJudicial,
@@ -26,6 +27,7 @@ import {
   MOTIVOS_JUDICIALES_FALLBACK,
   ModalidadCalculoMedida,
 } from "src/app/core/models/prestaciones/medida-judicial.model";
+import { MedidaJudicialPdfComponent } from "./pdf/medida-judicial-pdf.component";
 
 export interface ICambioEstatusConfig {
   nuevoEstatus: string;
@@ -52,6 +54,8 @@ export class JudicialesComponent
   @ViewChild("modalDetalle") modalDetalle!: TemplateRef<any>;
   @ViewChild("modalCSV") modalCSV!: TemplateRef<any>;
   @ViewChild("modalExito") modalExito!: TemplateRef<any>;
+  @ViewChild("medidaJudicialPdf")
+  medidaJudicialPdf!: MedidaJudicialPdfComponent;
 
   private readonly prestacionesCfg = environment.prestaciones;
   public readonly STATUS_ACTIVO = String(
@@ -78,18 +82,27 @@ export class JudicialesComponent
   public isSearching: boolean = false;
   public isSavingMedida: boolean = false;
   public isProcessingAction: boolean = false;
+  public isGeneratingPdf: boolean = false;
   public isCloneMode: boolean = false;
   public lastSearchedCedula: string = "";
 
-  // Cálculos PACE del militar seleccionado
+  // Cálculos PACE y situación del militar seleccionado
+  public directivaData: any = null;
+  public isLoadingSituacion: boolean = false;
   public calculosData: any = null;
   public isLoadingCalculos: boolean = false;
   private calculosSub?: Subscription;
 
-  // Catálogos (Motivos Sandra + Geografía Venezuela)
+  // Catálogos (Motivos Sandra + Formas de Pago + Geografía desde apicore)
   public lstMotivos: any[] = [];
-  public readonly estadosCatalogo: IEstadoVenezuela[] =
-    CATALOGO_ESTADOS_VENEZUELA;
+  public readonly formasPagoCatalogo: ICatalogoItem[] = FORMAS_PAGO_JUDICIALES;
+  public estadosCatalogo: ICatalogoItem[] = [];
+  public ciudadesFiltradas: ICatalogoItem[] = [];
+  public municipiosFiltrados: ICatalogoItem[] = [];
+  public isLoadingEstados: boolean = false;
+  public isLoadingCiudades: boolean = false;
+  public isLoadingMunicipios: boolean = false;
+  private usandoFallbackGeografico: boolean = false;
   public modalidadCalculo: ModalidadCalculoMedida = "PORCENTAJE";
   public valorUTReferencia: number = 0;
 
@@ -115,31 +128,55 @@ export class JudicialesComponent
         header: "Titular (Militar)",
         type: "html",
         align: "left",
-        width: "225px",
+        width: "215px",
         cssClass: "px-2 py-1 align-middle",
       },
       {
-        key: "beneficiarioFormat",
-        header: "Beneficiario / C.I.",
+        key: "beneficiarioNombreFormat",
+        header: "Beneficiario",
         type: "html",
         align: "left",
-        width: "205px",
+        width: "185px",
         cssClass: "px-2 py-1 align-middle",
       },
       {
-        key: "documentoFormat",
-        header: "Medida / Oficio / Exp.",
+        key: "ciBeneficiarioFormat",
+        header: "C.I.",
+        type: "text",
+        align: "center",
+        width: "110px",
+        cssClass: "px-2 py-1 align-middle font-weight-600 text-dark text-nowrap",
+      },
+      {
+        key: "tipoFormat",
+        header: "Medida",
         type: "html",
+        align: "center",
+        width: "85px",
+        cssClass: "px-2 py-1 align-middle text-nowrap",
+      },
+      {
+        key: "oficio",
+        header: "Oficio",
+        type: "text",
         align: "left",
-        width: "195px",
-        cssClass: "px-2 py-1 align-middle",
+        width: "125px",
+        cssClass: "px-2 py-1 align-middle font-weight-600 text-dark text-nowrap",
+      },
+      {
+        key: "expediente",
+        header: "Expediente",
+        type: "text",
+        align: "left",
+        width: "135px",
+        cssClass: "px-2 py-1 align-middle text-muted text-nowrap",
       },
       {
         key: "fechaDoc",
         header: "Fecha Doc.",
         type: "text",
         align: "center",
-        width: "100px",
+        width: "95px",
         cssClass: "text-muted align-middle text-nowrap",
       },
       {
@@ -147,7 +184,7 @@ export class JudicialesComponent
         header: "Monto Total (Bs)",
         type: "html",
         align: "right",
-        width: "130px",
+        width: "125px",
         cssClass: "align-middle pr-3 text-nowrap",
       },
       {
@@ -155,7 +192,7 @@ export class JudicialesComponent
         header: "Estatus",
         type: "html",
         align: "center",
-        width: "130px",
+        width: "120px",
         cssClass: "align-middle text-nowrap",
       },
     ],
@@ -175,28 +212,44 @@ export class JudicialesComponent
     containerClass: "p-0 border-0 shadow-none rounded-20 table-scroll-container",
     columns: [
       {
-        key: "documentoFormat",
-        header: "Medida / Oficio / Exp.",
+        key: "tipoFormat",
+        header: "Medida",
         type: "html",
-        align: "left",
-        width: "190px",
-        cssClass: "px-2 py-1 align-middle",
+        align: "center",
+        width: "90px",
+        cssClass: "px-2 py-1 align-middle text-nowrap",
       },
       {
-        key: "beneficiarioFormat",
-        header: "Beneficiario / C.I.",
-        type: "html",
-        align: "left",
-        width: "190px",
-        cssClass: "px-2 py-1 align-middle",
-      },
-      {
-        key: "institucion",
-        header: "Tribunal / Institución",
+        key: "oficio",
+        header: "Oficio",
         type: "text",
         align: "left",
-        width: "150px",
-        cssClass: "align-middle text-truncate small text-muted",
+        width: "130px",
+        cssClass: "px-2 py-1 align-middle font-weight-600 text-dark text-nowrap",
+      },
+      {
+        key: "expediente",
+        header: "Expediente",
+        type: "text",
+        align: "left",
+        width: "135px",
+        cssClass: "px-2 py-1 align-middle text-muted text-nowrap",
+      },
+      {
+        key: "beneficiarioNombreFormat",
+        header: "Beneficiario",
+        type: "html",
+        align: "left",
+        width: "185px",
+        cssClass: "px-2 py-1 align-middle",
+      },
+      {
+        key: "ciBeneficiarioFormat",
+        header: "C.I.",
+        type: "text",
+        align: "center",
+        width: "115px",
+        cssClass: "px-2 py-1 align-middle font-weight-600 text-dark text-nowrap",
       },
       {
         key: "calculoFormat",
@@ -296,11 +349,20 @@ export class JudicialesComponent
         if (ut > 0) {
           this.valorUTReferencia = ut;
         }
+        if (this.militarData && !this.puedeRegistrarNuevaMedida) {
+          this.utilService.AlertMini(
+            "top-end",
+            "warning",
+            "Militar Retirado",
+            3500,
+          );
+        }
         this.cdr.markForCheck();
       }
     });
 
     this.getMotivosJudiciales();
+    this.cargarEstados();
     this.loadData();
   }
 
@@ -316,6 +378,8 @@ export class JudicialesComponent
       this.searchCedula = "";
       this.lastSearchedCedula = "";
       this.militarData = null;
+      this.directivaData = null;
+      this.isLoadingSituacion = false;
       this.calculosData = null;
       this.isLoadingCalculos = false;
       this.historyTableData = [];
@@ -342,7 +406,7 @@ export class JudicialesComponent
         .map((m: any) => ({
           id: Number(m?.id ?? m?.motivo_id ?? m?.codigo ?? 0),
           nombre: String(
-            m?.nombre ?? m?.descripcion ?? m?.motivo ?? m?.desc_motivo ?? "",
+            m?.descripcion || m?.desc_motivo || m?.nombre || m?.motivo || "",
           )
             .trim()
             .toUpperCase(),
@@ -353,25 +417,283 @@ export class JudicialesComponent
     return MOTIVOS_JUDICIALES_FALLBACK;
   }
 
-  public get ciudadesFiltradas(): ICatalogoItem[] {
-    const estId = Number(this.medidaForm.estado_id || 0);
-    const est = this.estadosCatalogo.find((e) => e.id === estId);
-    return est ? est.ciudades : [];
+  public cargarEstados(): void {
+    this.isLoadingEstados = true;
+    const payload = {
+      funcion: environment.funcion.LISTAR_ESTADOS || "IPSFA_CEstados",
+      parametros: "",
+    };
+
+    this.apiService.post("crud", payload).subscribe({
+      next: (data: any) => {
+        this.isLoadingEstados = false;
+        console.log("[Judiciales][Geo] IPSFA_CEstados respuesta:", data);
+        if (this.esRespuestaErrorSandra(data)) {
+          console.error("[Judiciales][Geo] Error Sandra en IPSFA_CEstados:", data);
+          this.usandoFallbackGeografico = true;
+          this.estadosCatalogo = [];
+          this.utilService.AlertMini(
+            "top-end",
+            "warning",
+            String(
+              data?.msj ||
+                "No se pudo cargar IPSFA_CEstados desde Sandra Server.",
+            ),
+            4000,
+          );
+          this.cdr.detectChanges();
+          return;
+        }
+        const raw: any[] = Array.isArray(data?.Cuerpo)
+          ? data.Cuerpo
+          : Array.isArray(data)
+            ? data
+            : [];
+        const mapped = raw
+          .map((e: any) => ({
+            id: Number(e?.id ?? e?.id_estado ?? e?.codigo ?? 0),
+            nombre: String(e?.nombre ?? e?.estado ?? e?.descripcion ?? "")
+              .trim()
+              .toUpperCase(),
+          }))
+          .filter((e) => e.id > 0 && e.nombre.length > 0)
+          .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+
+        if (mapped.length > 0) {
+          this.estadosCatalogo = mapped;
+          this.usandoFallbackGeografico = false;
+        } else {
+          this.estadosCatalogo = [];
+          this.usandoFallbackGeografico = true;
+        }
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        console.error("[Judiciales][Geo] Error HTTP en IPSFA_CEstados:", err);
+        this.isLoadingEstados = false;
+        this.estadosCatalogo = [];
+        this.usandoFallbackGeografico = true;
+        this.utilService.AlertMini(
+          "top-end",
+          "error",
+          "Error al consultar el catálogo de estados (IPSFA_CEstados).",
+          4000,
+        );
+        this.cdr.detectChanges();
+      },
+    });
   }
 
-  public get municipiosFiltrados(): ICatalogoItem[] {
+  public onEstadoChange(
+    nuevoEstadoId?: string | number,
+    preservarCiudadId?: string,
+    preservarMunicipioId?: string,
+  ): void {
+    if (nuevoEstadoId !== undefined && nuevoEstadoId !== null) {
+      this.medidaForm.estado_id = String(nuevoEstadoId);
+    }
     const estId = Number(this.medidaForm.estado_id || 0);
-    const est = this.estadosCatalogo.find((e) => e.id === estId);
-    return est ? est.municipios : [];
+    this.medidaForm.ciudad_id = "";
+    this.medidaForm.municipio_id = "";
+    this.ciudadesFiltradas = [];
+    this.municipiosFiltrados = [];
+
+    if (!estId) {
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (this.usandoFallbackGeografico) {
+      const est = CATALOGO_ESTADOS_VENEZUELA.find((e) => e.id === estId);
+      this.ciudadesFiltradas = est ? est.ciudades : [];
+      this.municipiosFiltrados = est ? est.municipios : [];
+      this.medidaForm.ciudad_id =
+        preservarCiudadId ||
+        (this.ciudadesFiltradas.length === 1
+          ? String(this.ciudadesFiltradas[0].id)
+          : "");
+      this.medidaForm.municipio_id =
+        preservarMunicipioId ||
+        (this.municipiosFiltrados.length === 1
+          ? String(this.municipiosFiltrados[0].id)
+          : "");
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.cargarCiudadesPorEstado(estId, preservarCiudadId, preservarMunicipioId);
   }
 
-  public onEstadoChange(): void {
-    const ciudades = this.ciudadesFiltradas;
-    const municipios = this.municipiosFiltrados;
-    this.medidaForm.ciudad_id =
-      ciudades.length === 1 ? String(ciudades[0].id) : "";
-    this.medidaForm.municipio_id =
-      municipios.length === 1 ? String(municipios[0].id) : "";
+  public onCiudadChange(
+    nuevaCiudadId?: string | number,
+    preservarMunicipioId?: string,
+  ): void {
+    if (nuevaCiudadId !== undefined && nuevaCiudadId !== null) {
+      this.medidaForm.ciudad_id = String(nuevaCiudadId);
+    }
+    const ciuId = Number(this.medidaForm.ciudad_id || 0);
+    this.medidaForm.municipio_id = "";
+    this.municipiosFiltrados = [];
+
+    if (!ciuId) {
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (this.usandoFallbackGeografico) {
+      const estId = Number(this.medidaForm.estado_id || 0);
+      const est = CATALOGO_ESTADOS_VENEZUELA.find((e) => e.id === estId);
+      this.municipiosFiltrados = est ? est.municipios : [];
+      this.medidaForm.municipio_id =
+        preservarMunicipioId ||
+        (this.municipiosFiltrados.length === 1
+          ? String(this.municipiosFiltrados[0].id)
+          : "");
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.cargarMunicipiosPorCiudad(ciuId, preservarMunicipioId);
+  }
+
+  private cargarCiudadesPorEstado(
+    estadoId: number,
+    preservarCiudadId?: string,
+    preservarMunicipioId?: string,
+  ): void {
+    this.isLoadingCiudades = true;
+    const payload = {
+      funcion: environment.funcion.LISTAR_CIUDADES || "IPSFA_CCiudades",
+      parametros: String(estadoId),
+    };
+
+    this.apiService.post("crud", payload).subscribe({
+      next: (data: any) => {
+        this.isLoadingCiudades = false;
+        console.log(`[Judiciales][Geo] IPSFA_CCiudades(${estadoId}) respuesta:`, data);
+        if (Number(this.medidaForm.estado_id || 0) !== estadoId) return;
+        if (this.esRespuestaErrorSandra(data)) {
+          console.error("Error Sandra consultando IPSFA_CCiudades:", data);
+          this.ciudadesFiltradas = [];
+          this.utilService.AlertMini(
+            "top-end",
+            "warning",
+            String(data?.msj || "No se pudieron consultar las ciudades del estado seleccionado."),
+            3500,
+          );
+          this.cdr.markForCheck();
+          return;
+        }
+        const raw: any[] = Array.isArray(data?.Cuerpo)
+          ? data.Cuerpo
+          : Array.isArray(data)
+            ? data
+            : [];
+        const mapped = raw
+          .map((c: any) => ({
+            id: Number(c?.id ?? c?.id_ciudad ?? c?.codigo ?? 0),
+            nombre: String(c?.nombre ?? c?.ciudad ?? c?.descripcion ?? "")
+              .trim()
+              .toUpperCase(),
+          }))
+          .filter((c) => c.id > 0 && c.nombre.length > 0)
+          .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+
+        // Ocultar filas genéricas heredadas ("CIUDAD DE ...") cuando existan ciudades reales cargadas
+        const reales = mapped.filter(
+          (c) => !c.nombre.startsWith("CIUDAD DE "),
+        );
+        const finales = reales.length > 0 ? reales : mapped;
+
+        this.ciudadesFiltradas = finales;
+        let ciudadElegida = "";
+        if (
+          preservarCiudadId &&
+          finales.some((c) => String(c.id) === String(preservarCiudadId))
+        ) {
+          ciudadElegida = String(preservarCiudadId);
+        } else if (finales.length === 1) {
+          ciudadElegida = String(finales[0].id);
+        }
+
+        if (ciudadElegida) {
+          this.medidaForm.ciudad_id = ciudadElegida;
+          this.cargarMunicipiosPorCiudad(
+            Number(ciudadElegida),
+            preservarMunicipioId,
+          );
+        }
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        console.warn("Error consultando IPSFA_CCiudades:", err);
+        this.isLoadingCiudades = false;
+        this.ciudadesFiltradas = [];
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private cargarMunicipiosPorCiudad(
+    ciudadId: number,
+    preservarMunicipioId?: string,
+  ): void {
+    this.isLoadingMunicipios = true;
+    const payload = {
+      funcion: environment.funcion.LISTAR_MUNICIPIOS || "IPSFA_CMunicipios",
+      parametros: String(ciudadId),
+    };
+
+    this.apiService.post("crud", payload).subscribe({
+      next: (data: any) => {
+        this.isLoadingMunicipios = false;
+        console.log(`[Judiciales][Geo] IPSFA_CMunicipios(${ciudadId}) respuesta:`, data);
+        if (Number(this.medidaForm.ciudad_id || 0) !== ciudadId) return;
+        if (this.esRespuestaErrorSandra(data)) {
+          console.error("Error Sandra consultando IPSFA_CMunicipios:", data);
+          this.municipiosFiltrados = [];
+          this.utilService.AlertMini(
+            "top-end",
+            "warning",
+            String(data?.msj || "No se pudieron consultar los municipios de la ciudad seleccionada."),
+            3500,
+          );
+          this.cdr.markForCheck();
+          return;
+        }
+        const raw: any[] = Array.isArray(data?.Cuerpo)
+          ? data.Cuerpo
+          : Array.isArray(data)
+            ? data
+            : [];
+        const mapped = raw
+          .map((m: any) => ({
+            id: Number(m?.id ?? m?.id_municipio ?? m?.codigo ?? 0),
+            nombre: String(m?.nombre ?? m?.municipio ?? m?.descripcion ?? "")
+              .trim()
+              .toUpperCase(),
+          }))
+          .filter((m) => m.id > 0 && m.nombre.length > 0)
+          .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+
+        this.municipiosFiltrados = mapped;
+        if (
+          preservarMunicipioId &&
+          mapped.some((m) => String(m.id) === String(preservarMunicipioId))
+        ) {
+          this.medidaForm.municipio_id = String(preservarMunicipioId);
+        } else if (mapped.length === 1) {
+          this.medidaForm.municipio_id = String(mapped[0].id);
+        }
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        console.warn("Error consultando IPSFA_CMunicipios:", err);
+        this.isLoadingMunicipios = false;
+        this.municipiosFiltrados = [];
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   // --- GETTERS FINANCIEROS PACE ---
@@ -422,23 +744,67 @@ export class JudicialesComponent
       : this.totalAsignacionAntiguedad;
   }
 
-  public get advertenciaSituacionMilitar(): string {
-    if (!this.militarData) return "";
-    const statusId = Number(
-      this.militarData?.status_id ?? this.calculosData?.base?.status_id ?? 0,
-    );
-    if (statusId === (this.prestacionesCfg?.estatusBeneficiarioFiniquito ?? 203)) {
-      return "Militar en estatus FINIQUITADO (203). Verifique disponibilidad antes de registrar o ejecutar la medida.";
-    }
+  private obtenerSituacionNormalizada(): string {
     let sitVal =
       this.militarData?.situacion ||
       this.militarData?.persona?.datobasico?.situacion;
     if (typeof sitVal === "object" && sitVal !== null) {
       sitVal = sitVal.abreviatura || sitVal.nombre || "";
     }
-    const sit = String(sitVal || "").trim().toUpperCase();
+    return String(sitVal || "").trim().toUpperCase();
+  }
+
+  public get codigoSituacionMilitar(): number {
+    return Number(
+      this.directivaData?.status_id ??
+        this.calculosData?.base?.status_id ??
+        this.calculosData?.status_id ??
+        this.militarData?.status_id ??
+        0,
+    );
+  }
+
+  public get puedeRegistrarNuevaMedida(): boolean {
+    if (!this.militarData || this.isLoadingSituacion) {
+      return false;
+    }
+    const codigoActivo =
+      this.prestacionesCfg?.estatusBeneficiarioActivo ?? 201;
+    const statusId = this.codigoSituacionMilitar;
+
+    // Opción A: si existe código de estatus en public.beneficiario (PACE),
+    // habilita únicamente para código 201 (incluye Activos y Retirados sin finiquito cobrado).
+    if (statusId > 0) {
+      return statusId === codigoActivo;
+    }
+
+    // Respaldo mientras IPSFA_CBeneficiarioDirectivaID aún no devuelva status_id
+    const sit = this.obtenerSituacionNormalizada();
+    return sit === "ACT" || sit === "ACTIVO";
+  }
+
+  public get avisoRetiradoSinFiniquito(): string {
+    if (!this.militarData || this.isLoadingSituacion || !this.puedeRegistrarNuevaMedida) {
+      return "";
+    }
+    const sit = this.obtenerSituacionNormalizada();
     if (sit && sit !== "ACT" && sit !== "ACTIVO") {
-      return `Militar en situación ${sit}. Valide si posee saldo disponible para la retención judicial.`;
+      return `Militar en situación ${sit} sin finiquito cobrado (código 201). Puede registrar la medida judicial para su retención sobre prestaciones pendientes.`;
+    }
+    return "";
+  }
+
+  public get advertenciaSituacionMilitar(): string {
+    if (!this.militarData || this.isLoadingSituacion) return "";
+    if (!this.puedeRegistrarNuevaMedida) {
+      const statusId = this.codigoSituacionMilitar;
+      const sit = this.obtenerSituacionNormalizada();
+      const detalle = statusId > 0
+        ? ` (Código ${statusId}${sit ? " · " + sit : ""})`
+        : sit
+          ? ` (${sit})`
+          : "";
+      return `Militar Retirado${detalle}. Solo se permite registrar nuevas medidas judiciales a personal con estatus Activo en prestaciones (código 201).`;
     }
     return "";
   }
@@ -561,7 +927,7 @@ export class JudicialesComponent
       next: (data: any) => {
         this.isTableLoading = false;
         if (data && Array.isArray(data.Cuerpo) && data.Cuerpo.length > 0) {
-          this.lstMedidas = data.Cuerpo;
+          this.lstMedidas = this.ordenarMedidasPorFechaCreacion(data.Cuerpo);
           this.masterData = this.lstMedidas.map((item: any) =>
             this.mapearMedidaBandeja(item, statusActual),
           );
@@ -706,42 +1072,23 @@ export class JudicialesComponent
 
     const beneficiarioNom = (item.n_beneficiario || "S/N").toUpperCase();
     const cedulaBeneficiario =
-      item.ci_beneficiario || item.cedula_beneficiario || "S/N";
+      item.ci_beneficiario || item.cedula_beneficiario || "";
+    const ciBeneficiarioDisplay = cedulaBeneficiario
+      ? this.formatCedula(cedulaBeneficiario)
+      : "S/N";
 
-    const beneficiarioHtml = `
+    const beneficiarioNombreHtml = `
       <div class="d-flex align-items-center py-1">
         <div class="rounded-circle d-flex align-items-center justify-content-center mr-2"
              style="width: 28px; height: 28px; min-width: 28px; background: #e6f4f3; color: #4a8b89; font-size: 0.7rem;">
           <i class="fas fa-user"></i>
         </div>
-        <div class="d-flex flex-column text-truncate" style="line-height: 1.25;">
-          <span class="text-truncate font-weight-600" style="font-size: 0.82rem; color: #1e293b;" title="${beneficiarioNom}">${beneficiarioNom}</span>
-          <span class="text-muted d-inline-flex align-items-center" style="font-size: 0.72rem;">
-            <span class="mr-1" style="color: #94a3b8;">C.I.</span>
-            <span style="color: #475569; font-weight: 600;">${this.formatCedula(cedulaBeneficiario)}</span>
-          </span>
-        </div>
+        <span class="text-truncate font-weight-600" style="font-size: 0.82rem; color: #1e293b;" title="${beneficiarioNom}">${beneficiarioNom}</span>
       </div>
     `;
 
     const oficioVal = (item.nro_oficio || "S/N").toUpperCase();
     const expedienteVal = (item.nro_expediente || "S/N").toUpperCase();
-
-    const documentoHtml = `
-      <div class="d-flex flex-column py-1" style="line-height: 1.25;">
-        <div class="d-flex align-items-center mb-1 text-truncate" style="gap: 0.35rem;">
-          ${tipoBadge}
-          <span class="text-truncate font-weight-600" style="font-size: 0.8rem; color: #1e293b;" title="N° Oficio: ${oficioVal}">
-            ${oficioVal}
-          </span>
-        </div>
-        <div class="text-muted d-inline-flex align-items-center" style="font-size: 0.72rem;">
-          <span class="mr-1" style="color: #94a3b8;">Exp.</span>
-          <span class="text-truncate" style="color: #475569; font-weight: 500;" title="Expediente: ${expedienteVal}">${expedienteVal}</span>
-        </div>
-      </div>
-    `;
-
     const statusId = String(item.status_id || fallbackStatus);
 
     return {
@@ -754,11 +1101,11 @@ export class JudicialesComponent
       titularFormat: titularHtml,
       titularNombre: titularCompleto,
       grado: gradoNom,
-      beneficiarioFormat: beneficiarioHtml,
+      beneficiarioNombreFormat: beneficiarioNombreHtml,
+      ciBeneficiarioFormat: ciBeneficiarioDisplay,
       nombre: beneficiarioNom,
       oficio: oficioVal,
       expediente: expedienteVal,
-      documentoFormat: documentoHtml,
       fechaDoc: this.formatFechaDisplay(item.f_documento),
       montoFormat: `<span class="font-weight-bold" style="color: #0f172a; font-size: 0.88rem; font-variant-numeric: tabular-nums;">Bs. ${Number(item.total_monto || 0).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`,
       estatusFormat: this.getStatusBadge(statusId),
@@ -778,6 +1125,8 @@ export class JudicialesComponent
     this.isSearching = true;
     this.lastSearchedCedula = cedulaLimpia;
     this.militarData = null;
+    this.directivaData = null;
+    this.isLoadingSituacion = false;
     this.calculosData = null;
     this.isLoadingCalculos = false;
     this.historyTableData = [];
@@ -827,10 +1176,24 @@ export class JudicialesComponent
   }
 
   private cargarCalculosPACE(cedula: string): void {
+    this.isLoadingSituacion = true;
     this.isLoadingCalculos = true;
     this.prestacionesService.obtenerDirectivaId(cedula).subscribe({
       next: (dirData: any) => {
-        const directivaObj = dirData?.Cuerpo?.[0];
+        const directivaObj = dirData?.Cuerpo?.[0] || null;
+        this.directivaData = directivaObj;
+        this.isLoadingSituacion = false;
+
+        if (!this.puedeRegistrarNuevaMedida) {
+          this.utilService.AlertMini(
+            "top-end",
+            "warning",
+            "Militar Retirado",
+            3500,
+          );
+        }
+        this.cdr.markForCheck();
+
         const directivaId = Number(directivaObj?.directiva_sueldo_id || 1);
         const gradoId =
           directivaObj?.grado_id ||
@@ -851,8 +1214,18 @@ export class JudicialesComponent
           });
       },
       error: (dirErr) => {
+        this.directivaData = null;
+        this.isLoadingSituacion = false;
         this.isLoadingCalculos = false;
         console.warn("No se pudo obtener directiva en Judiciales:", dirErr);
+        if (!this.puedeRegistrarNuevaMedida) {
+          this.utilService.AlertMini(
+            "top-end",
+            "warning",
+            "Militar Retirado",
+            3500,
+          );
+        }
         this.cdr.markForCheck();
       },
     });
@@ -860,15 +1233,32 @@ export class JudicialesComponent
 
   // --- MODAL REGISTRO (WIZARD 4 PASOS) ---
   public solicitarMedida(): void {
-    const todayStr = new Date().toISOString().substring(0, 10);
-    const primerMotivo = this.motivosDisponibles[0]?.id || 1;
+    if (!this.puedeRegistrarNuevaMedida) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "Militar Retirado",
+        3500,
+      );
+      return;
+    }
     this.isCloneMode = false;
     this.modalidadCalculo = "PORCENTAJE";
+    this.ciudadesFiltradas = [];
+    this.municipiosFiltrados = [];
+    if (
+      (this.estadosCatalogo.length === 0 || this.usandoFallbackGeografico) &&
+      !this.isLoadingEstados
+    ) {
+      this.cargarEstados();
+    }
     this.medidaForm = {
-      tipo_medida_id: "1",
-      motivo_id: primerMotivo,
-      f_documento: todayStr,
-      f_recepcion: todayStr,
+      tipo_medida_id: "",
+      motivo_id: "",
+      f_documento: "",
+      nro_oficio: "",
+      nro_expediente: "",
+      desc_embargo: "",
       forma_pago_id: "",
       porcentaje: 0,
       unidad_tributaria: 0,
@@ -879,7 +1269,13 @@ export class JudicialesComponent
       estado_id: "",
       ciudad_id: "",
       municipio_id: "",
+      institucion: "",
+      cargo_autoridad: "",
+      ci_beneficiario: "",
+      n_beneficiario: "",
       parentesco_id: "",
+      ci_autorizado: "",
+      n_autorizado: "",
     };
     this.currentModalStep = 1;
     this.modalService.open(this.modalSolicitar, {
@@ -890,32 +1286,53 @@ export class JudicialesComponent
   }
 
   public abrirClonDesdeHistorial(row: any): void {
-    const todayStr = new Date().toISOString().substring(0, 10);
+    if (!this.puedeRegistrarNuevaMedida) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "Militar Retirado",
+        3500,
+      );
+      return;
+    }
     this.isCloneMode = true;
     this.medidaForm = {
       ...row,
-      motivo_id: Number(row?.motivo_id || this.motivosDisponibles[0]?.id || 1),
-      tipo_medida_id: String(row?.tipo_medida_id || "1"),
+      motivo_id: row?.motivo_id ? String(row.motivo_id) : "",
+      tipo_medida_id: row?.tipo_medida_id ? String(row.tipo_medida_id) : "",
       forma_pago_id: row?.forma_pago_id ? String(row.forma_pago_id) : "",
       parentesco_id: row?.parentesco_id ? String(row.parentesco_id) : "",
-      salario: Number(row?.cantidad_salario ?? row?.salario ?? 0),
-      f_documento: todayStr,
-      f_recepcion: todayStr,
+      porcentaje: Number(row?.porcentaje) || 0,
+      unidad_tributaria: Number(row?.unidad_tributaria) || 0,
+      mensualidades: Number(row?.mensualidades) || 0,
+      salario: Number(row?.cantidad_salario ?? row?.salario) || 0,
+      cantidad_salario: Number(row?.cantidad_salario ?? row?.salario) || 0,
+      total_monto: Number(row?.total_monto) || 0,
+      f_documento: "",
       nro_oficio: "",
       status_id: Number(this.STATUS_ACTIVO),
     };
 
-    // Ubicar estado correspondiente al municipio_id guardado
-    const munId = Number(row?.municipio_id || 0);
-    const estadoMatch = this.estadosCatalogo.find((e) =>
-      e.municipios.some((m) => m.id === munId),
-    );
-    if (estadoMatch) {
-      this.medidaForm.estado_id = String(estadoMatch.id);
-      this.medidaForm.ciudad_id = estadoMatch.ciudades[0]
-        ? String(estadoMatch.ciudades[0].id)
-        : "";
-      this.medidaForm.municipio_id = String(munId);
+    // Limpiar cascada geográfica o disparar recarga si el registro trae estado_id
+    this.ciudadesFiltradas = [];
+    this.municipiosFiltrados = [];
+    if (
+      (this.estadosCatalogo.length === 0 || this.usandoFallbackGeografico) &&
+      !this.isLoadingEstados
+    ) {
+      this.cargarEstados();
+    }
+    if (row?.estado_id) {
+      this.medidaForm.estado_id = String(row.estado_id);
+      this.onEstadoChange(
+        String(row.estado_id),
+        row?.ciudad_id ? String(row.ciudad_id) : "",
+        row?.municipio_id ? String(row.municipio_id) : "",
+      );
+    } else {
+      this.medidaForm.estado_id = "";
+      this.medidaForm.ciudad_id = "";
+      this.medidaForm.municipio_id = "";
     }
 
     // Deducir modalidad principal
@@ -941,7 +1358,20 @@ export class JudicialesComponent
   }
 
   public setModalidadCalculo(modalidad: ModalidadCalculoMedida): void {
+    const cambioModalidad = this.modalidadCalculo !== modalidad;
     this.modalidadCalculo = modalidad;
+
+    if (cambioModalidad) {
+      // Al cambiar de modalidad de cálculo, reiniciar en 0 todos los valores y total_monto
+      this.medidaForm.porcentaje = 0;
+      this.medidaForm.unidad_tributaria = 0;
+      this.medidaForm.salario = 0;
+      this.medidaForm.cantidad_salario = 0;
+      this.medidaForm.mensualidades = 0;
+      this.medidaForm.total_monto = 0;
+      return;
+    }
+
     if (modalidad === "PORCENTAJE") {
       this.medidaForm.unidad_tributaria = 0;
       this.medidaForm.salario = 0;
@@ -964,37 +1394,48 @@ export class JudicialesComponent
       this.medidaForm.salario = 0;
       this.medidaForm.cantidad_salario = 0;
       this.medidaForm.mensualidades = 0;
+      this.medidaForm.total_monto = Number(this.medidaForm.total_monto) || 0;
     }
   }
 
   public calcularPorPorcentaje(): void {
-    let pct = Number(this.medidaForm.porcentaje || 0);
-    if (pct < 0) pct = 0;
+    let pct = Number(this.medidaForm.porcentaje);
+    if (isNaN(pct) || pct < 0) pct = 0;
     if (pct > 100) pct = 100;
     this.medidaForm.porcentaje = pct;
     const base = this.baseCalculoPorcentaje;
     if (base > 0 && pct > 0) {
       this.medidaForm.total_monto = Number(((base * pct) / 100).toFixed(2));
+    } else if (pct === 0) {
+      this.medidaForm.total_monto = 0;
     }
   }
 
   public calcularMontoTotal(): void {
-    const salario =
-      Number(this.medidaForm.salario ?? this.medidaForm.cantidad_salario) || 0;
-    const mensualidades = Number(this.medidaForm.mensualidades) || 0;
+    const salRaw = Number(
+      this.medidaForm.salario ?? this.medidaForm.cantidad_salario,
+    );
+    const menRaw = Number(this.medidaForm.mensualidades);
+    const salario = isNaN(salRaw) || salRaw < 0 ? 0 : salRaw;
+    const mensualidades = isNaN(menRaw) || menRaw < 0 ? 0 : menRaw;
     this.medidaForm.salario = salario;
     this.medidaForm.cantidad_salario = salario;
+    this.medidaForm.mensualidades = mensualidades;
     this.medidaForm.total_monto = parseFloat(
       (salario * mensualidades).toFixed(2),
     );
   }
 
   public calcularPorUT(): void {
-    const uts = Number(this.medidaForm.unidad_tributaria || 0);
+    const utRaw = Number(this.medidaForm.unidad_tributaria);
+    const uts = isNaN(utRaw) || utRaw < 0 ? 0 : utRaw;
+    this.medidaForm.unidad_tributaria = uts;
     if (uts > 0 && this.valorUTReferencia > 0) {
       this.medidaForm.total_monto = Number(
         (uts * this.valorUTReferencia).toFixed(2),
       );
+    } else if (uts === 0) {
+      this.medidaForm.total_monto = 0;
     }
   }
 
@@ -1003,14 +1444,18 @@ export class JudicialesComponent
       if (!this.medidaForm.tipo_medida_id) {
         return "Seleccione el Tipo de Medida Judicial.";
       }
-      if (!this.medidaForm.f_documento) {
-        return "Indique la Fecha del Documento judicial.";
+      const fDocIso = this.extraerFechaIso(this.medidaForm.f_documento);
+      if (!fDocIso || !/^\d{4}-\d{2}-\d{2}$/.test(fDocIso)) {
+        return "Indique una Fecha de Documento válida (DD/MM/YYYY).";
       }
       if (!String(this.medidaForm.nro_oficio || "").trim()) {
         return "Ingrese el Número de Oficio.";
       }
       if (!String(this.medidaForm.nro_expediente || "").trim()) {
         return "Ingrese el Número de Expediente Judicial.";
+      }
+      if (!String(this.medidaForm.desc_embargo || "").trim()) {
+        return "Ingrese la Descripción del Embargo / Mandato Judicial.";
       }
     }
 
@@ -1045,6 +1490,18 @@ export class JudicialesComponent
       if (!String(this.medidaForm.institucion || "").trim()) {
         return "Indique el Juzgado o Institución Judicial emisora (Art. 7 Ley Negro Primero).";
       }
+      if (!String(this.medidaForm.cargo_autoridad || "").trim()) {
+        return "Indique el Cargo de la Autoridad.";
+      }
+      if (!this.medidaForm.estado_id) {
+        return "Seleccione el Estado correspondiente al órgano judicial.";
+      }
+      if (!this.medidaForm.ciudad_id) {
+        return "Seleccione la Ciudad correspondiente al órgano judicial.";
+      }
+      if (!this.medidaForm.municipio_id) {
+        return "Seleccione el Municipio correspondiente al órgano judicial.";
+      }
     }
 
     if (step === 4) {
@@ -1056,6 +1513,11 @@ export class JudicialesComponent
       }
       if (!this.medidaForm.parentesco_id) {
         return "Seleccione el Parentesco del Beneficiario.";
+      }
+      const ciAut = String(this.medidaForm.ci_autorizado || "").trim();
+      const nomAut = String(this.medidaForm.n_autorizado || "").trim();
+      if ((ciAut && !nomAut) || (!ciAut && nomAut)) {
+        return "Complete tanto la Cédula como el Nombre del Autorizado a Cobrar.";
       }
     }
 
@@ -1299,6 +1761,98 @@ export class JudicialesComponent
         this.cdr.markForCheck();
       },
     });
+  }
+
+  // --- IMPRESIÓN DE REPORTES PDF (Individual y Consolidado) ---
+  public get usuarioActual(): string {
+    return (
+      this.loginService.Usuario?.usuario ||
+      this.loginService.Usuario?.login ||
+      this.loginService.Usuario?.id ||
+      "SYSTEM"
+    );
+  }
+
+  public async imprimirMedidaIndividual(medida: any): Promise<void> {
+    if (!medida || this.isGeneratingPdf) return;
+    if (!this.medidaJudicialPdf) {
+      this.utilService.AlertMini(
+        "top-end",
+        "error",
+        "No se pudo inicializar el generador de PDF.",
+        3000,
+      );
+      return;
+    }
+
+    this.isGeneratingPdf = true;
+    this.cdr.markForCheck();
+    try {
+      await this.medidaJudicialPdf.generarPDFMedidaIndividual(medida);
+    } catch (err) {
+      console.error("Error generando PDF individual de medida judicial:", err);
+      this.utilService.AlertMini(
+        "top-end",
+        "error",
+        "Ocurrió un error al generar la planilla PDF de la medida judicial.",
+        3500,
+      );
+    } finally {
+      this.isGeneratingPdf = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  public async imprimirReporteMedidas(): Promise<void> {
+    if (this.isGeneratingPdf) return;
+    const dataToPrint =
+      this.mainTableData && this.mainTableData.length > 0
+        ? this.mainTableData
+        : this.masterData;
+    if (!dataToPrint || dataToPrint.length === 0) {
+      this.utilService.AlertMini(
+        "top-end",
+        "info",
+        "No hay medidas judiciales en la bandeja para imprimir.",
+        2800,
+      );
+      return;
+    }
+    if (!this.medidaJudicialPdf) {
+      this.utilService.AlertMini(
+        "top-end",
+        "error",
+        "No se pudo inicializar el generador de PDF.",
+        3000,
+      );
+      return;
+    }
+
+    const estatusNombre =
+      this.workflowTabs.find((t: any) => t.id === this.currentTabId)?.nombre ||
+      "ACTIVO";
+
+    this.isGeneratingPdf = true;
+    this.cdr.markForCheck();
+    try {
+      await this.medidaJudicialPdf.generarPDFReporteMedidas(dataToPrint, {
+        estatusNombre,
+        filtroTipo: this.filtroTipo || "TODOS",
+        fechaDesde: this.fechaDesde,
+        fechaHasta: this.fechaHasta,
+      });
+    } catch (err) {
+      console.error("Error generando PDF consolidado de medidas judiciales:", err);
+      this.utilService.AlertMini(
+        "top-end",
+        "error",
+        "Ocurrió un error al generar el reporte PDF de medidas judiciales.",
+        3500,
+      );
+    } finally {
+      this.isGeneratingPdf = false;
+      this.cdr.markForCheck();
+    }
   }
 
   // --- EXPORTAR CSV ---
@@ -1547,7 +2101,13 @@ export class JudicialesComponent
         this.medidaForm.n_autorizado,
       ).toUpperCase(),
       porcentaje: Math.round(Number(this.medidaForm.porcentaje || 0)) || 0,
-      motivo_id: parseInt(String(this.medidaForm.motivo_id || 1), 10) || 1,
+      motivo_id:
+        parseInt(
+          String(
+            this.medidaForm.motivo_id || this.motivosDisponibles[0]?.id || 1,
+          ),
+          10,
+        ) || 1,
       parentesco_id: parentescoId,
       municipio_id:
         parseInt(String(this.medidaForm.municipio_id || 0), 10) || 0,
@@ -1587,6 +2147,16 @@ export class JudicialesComponent
         "warning",
         "Por favor busque y seleccione un afiliado primero.",
         3000,
+      );
+      return;
+    }
+
+    if (this.militarData && !this.puedeRegistrarNuevaMedida) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "Militar Retirado",
+        3500,
       );
       return;
     }
@@ -1685,7 +2255,7 @@ export class JudicialesComponent
     this.apiService.post("crud", payload).subscribe({
       next: (data: any) => {
         if (data && Array.isArray(data.Cuerpo) && data.Cuerpo.length > 0) {
-          this.lstMedidasID = data.Cuerpo;
+          this.lstMedidasID = this.ordenarMedidasPorFechaCreacion(data.Cuerpo);
           this.historyTableData = this.lstMedidasID.map((item: any) => {
             const fechaStr = this.formatFechaDisplay(item.f_documento);
             const rawTipo = String(
@@ -1714,24 +2284,18 @@ export class JudicialesComponent
 
             const beneficiarioNom = (item.n_beneficiario || "S/N").toUpperCase();
             const cedulaBeneficiario =
-              item.ci_beneficiario ||
-              item.cedula_beneficiario ||
-              item.cedula ||
-              "S/N";
+              item.ci_beneficiario || item.cedula_beneficiario || "";
+            const ciBeneficiarioDisplay = cedulaBeneficiario
+              ? this.formatCedula(cedulaBeneficiario)
+              : "S/N";
 
-            const beneficiarioHtml = `
+            const beneficiarioNombreHtml = `
               <div class="d-flex align-items-center py-1">
                 <div class="rounded-circle d-flex align-items-center justify-content-center mr-2"
                      style="width: 26px; height: 26px; min-width: 26px; background: #e6f4f3; color: #4a8b89; font-size: 0.68rem;">
                   <i class="fas fa-user"></i>
                 </div>
-                <div class="d-flex flex-column text-truncate" style="line-height: 1.25;">
-                  <span class="text-truncate font-weight-600" style="font-size: 0.81rem; color: #1e293b;" title="${beneficiarioNom}">${beneficiarioNom}</span>
-                  <span class="text-muted d-inline-flex align-items-center" style="font-size: 0.71rem;">
-                    <span class="mr-1" style="color: #94a3b8;">C.I.</span>
-                    <span style="color: #475569; font-weight: 600;">${this.formatCedula(cedulaBeneficiario)}</span>
-                  </span>
-                </div>
+                <span class="text-truncate font-weight-600" style="font-size: 0.81rem; color: #1e293b;" title="${beneficiarioNom}">${beneficiarioNom}</span>
               </div>
             `;
 
@@ -1753,21 +2317,6 @@ export class JudicialesComponent
             const oficioVal = (item.nro_oficio || "S/N").toUpperCase();
             const expedienteVal = (item.nro_expediente || "S/N").toUpperCase();
 
-            const documentoHtml = `
-              <div class="d-flex flex-column py-1" style="line-height: 1.25;">
-                <div class="d-flex align-items-center mb-1 text-truncate" style="gap: 0.35rem;">
-                  ${tipoBadge}
-                  <span class="text-truncate font-weight-600" style="font-size: 0.8rem; color: #1e293b;" title="N° Oficio: ${oficioVal}">
-                    ${oficioVal}
-                  </span>
-                </div>
-                <div class="text-muted d-inline-flex align-items-center" style="font-size: 0.71rem;">
-                  <span class="mr-1" style="color: #94a3b8;">Exp.</span>
-                  <span class="text-truncate" style="color: #475569; font-weight: 500;" title="Expediente: ${expedienteVal}">${expedienteVal}</span>
-                </div>
-              </div>
-            `;
-
             return {
               ...item,
               cedula: item.cedula || cedula,
@@ -1776,8 +2325,8 @@ export class JudicialesComponent
               nombre: beneficiarioNom,
               oficio: oficioVal,
               expediente: expedienteVal,
-              documentoFormat: documentoHtml,
-              beneficiarioFormat: beneficiarioHtml,
+              beneficiarioNombreFormat: beneficiarioNombreHtml,
+              ciBeneficiarioFormat: ciBeneficiarioDisplay,
               institucion: (
                 item.desc_institucion ||
                 item.institucion ||
@@ -1845,11 +2394,10 @@ export class JudicialesComponent
   }
 
   public getFormaPagoLabel(formaPagoId: any): string {
-    const id = String(formaPagoId ?? "");
-    if (id === "1") return "CHEQUE";
-    if (id === "2") return "DEPÓSITO";
-    if (id === "3") return "TRANSFERENCIA";
-    return id || "N/D";
+    const id = Number(formaPagoId ?? 0);
+    const match = this.formasPagoCatalogo.find((fp) => fp.id === id);
+    if (match) return match.nombre;
+    return String(formaPagoId ?? "").trim() || "N/D";
   }
 
   public getParentescoLabel(parentescoId: any): string {
@@ -1884,6 +2432,28 @@ export class JudicialesComponent
       return `${parts[2]}/${parts[1]}/${parts[0]}`;
     }
     return iso;
+  }
+
+  private ordenarMedidasPorFechaCreacion(lista: any[]): any[] {
+    const toTimestamp = (val: any): number => {
+      if (!val) return 0;
+      const raw = String(val).trim();
+      const parsed = Date.parse(raw);
+      if (!isNaN(parsed)) return parsed;
+      const iso = this.extraerFechaIso(raw);
+      const parsedIso = Date.parse(iso);
+      return isNaN(parsedIso) ? 0 : parsedIso;
+    };
+
+    return [...lista].sort((a: any, b: any) => {
+      const ta = toTimestamp(a?.f_creacion ?? a?.f_documento);
+      const tb = toTimestamp(b?.f_creacion ?? b?.f_documento);
+      if (tb !== ta) return tb - ta;
+      const da = toTimestamp(a?.f_documento);
+      const db = toTimestamp(b?.f_documento);
+      if (db !== da) return db - da;
+      return (Number(b?.id) || 0) - (Number(a?.id) || 0);
+    });
   }
 
   private extraerFechaIso(val: any): string {

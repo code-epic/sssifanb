@@ -348,6 +348,20 @@ export class ApiService {
       while (true) {
         const { done, value } = await reader.read();
         if (done) {
+          const remaining = (partialChunk + decoder.decode()).trim();
+          if (remaining) {
+            try {
+              const row = JSON.parse(remaining) as T;
+              rowCount++;
+              onRow(row);
+            } catch (e) {
+              console.error(
+                "[ApiService] Error parseando JSON final del stream:",
+                remaining,
+                e,
+              );
+            }
+          }
           console.log(
             `[ApiService] Stream finalizado. Total filas: ${rowCount}`,
           );
