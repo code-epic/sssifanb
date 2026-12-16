@@ -89,6 +89,8 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
   public searchCedula: string = "";
   private lastSearchedCedula: string = "";
   public militarData: any = null;
+  public directivaData: any = null;
+  public isLoadingSituacion: boolean = false;
   public selectedMilitar: any = null;
 
   public motivoRechazoSelect: string = "Recaudos Incompletos";
@@ -315,22 +317,91 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
       this.searchCedula = "";
       this.lastSearchedCedula = "";
       this.militarData = null;
+      this.directivaData = null;
+      this.isLoadingSituacion = false;
+      this.calculosData = null;
       this.historyTableData = [];
     }
   }
 
-  public getSaldoDisponible(): number {
-    if (!this.calculosData) return 0;
+  private obtenerSituacionNormalizada(): string {
     let situacionVal =
       this.militarData?.situacion ||
       this.militarData?.persona?.datobasico?.situacion;
     if (typeof situacionVal === "object" && situacionVal !== null) {
       situacionVal = situacionVal.abreviatura || situacionVal.nombre || "";
     }
-    const sit = String(situacionVal || "").trim().toUpperCase();
-    if (sit !== "" && sit !== "ACT" && sit !== "ACTIVO") {
-      return 0;
+    return String(situacionVal || "").trim().toUpperCase();
+  }
+
+  public get codigoSituacionMilitar(): number {
+    return Number(
+      this.directivaData?.status_id ??
+        this.calculosData?.base?.status_id ??
+        this.calculosData?.status_id ??
+        this.militarData?.status_id ??
+        0,
+    );
+  }
+
+  public get puedeSolicitarAnticipo(): boolean {
+    if (!this.militarData || this.isLoadingSituacion) {
+      return false;
     }
+    const codigoActivo =
+      environment.prestaciones?.estatusBeneficiarioActivo ?? 201;
+    const statusId = this.codigoSituacionMilitar;
+
+    // Regla PACE: habilita únicamente para código 201
+    // (incluye Activos y Retirados sin finiquito cobrado).
+    if (statusId > 0) {
+      return statusId === codigoActivo;
+    }
+
+    // Respaldo si la directiva aún no proyecta status_id
+    const sit = this.obtenerSituacionNormalizada();
+    return sit === "ACT" || sit === "ACTIVO";
+  }
+
+  public get avisoRetiradoSinFiniquito(): string {
+    if (
+      !this.militarData ||
+      this.isLoadingSituacion ||
+      !this.puedeSolicitarAnticipo
+    ) {
+      return "";
+    }
+    const sit = this.obtenerSituacionNormalizada();
+    if (sit && sit !== "ACT" && sit !== "ACTIVO") {
+      return `Militar en situación ${sit} sin finiquito cobrado (código 201). Puede solicitar anticipo sobre su saldo disponible de prestaciones.`;
+    }
+    return "";
+  }
+
+  public get advertenciaSituacionMilitar(): string {
+    if (!this.militarData || this.isLoadingSituacion) return "";
+    if (!this.puedeSolicitarAnticipo) {
+      const statusId = this.codigoSituacionMilitar;
+      const sit = this.obtenerSituacionNormalizada();
+      const codigoFiniquito =
+        environment.prestaciones?.estatusBeneficiarioFiniquito ?? 203;
+      const detalle =
+        statusId > 0
+          ? ` (Código ${statusId}${sit ? " · " + sit : ""})`
+          : sit
+            ? ` (${sit})`
+            : "";
+
+      if (statusId === codigoFiniquito) {
+        return `Beneficiario Finiquitado${detalle}. El militar ya cobró su finiquito de prestaciones y no puede tramitar nuevos anticipos.`;
+      }
+      return `Militar Retirado${detalle}. Solo se permite solicitar anticipos a personal con estatus Activo en prestaciones (código 201).`;
+    }
+    return "";
+  }
+
+  public getSaldoDisponible(): number {
+    if (!this.calculosData || !this.puedeSolicitarAnticipo) return 0;
 
     const base = this.calculosData.base;
     return Number(
@@ -364,6 +435,22 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
     const db = this.militarData.persona?.datobasico;
     if (db?.nombrecompleto) return db.nombrecompleto;
     return this.formatNombreCompleto(this.militarData);
+  }
+
+  public get militarFechaIngreso(): string {
+    const raw =
+      this.militarData?.fingreso ||
+      this.militarData?.fecha_ingreso ||
+      this.calculosData?.base?.fecha_ingreso ||
+      "";
+    if (!raw) return "";
+    const s = String(raw).split("T")[0].split(" ")[0].trim();
+    if (!s || s === "1900-01-01" || s === "0001-01-01") return "";
+    const parts = s.split("-");
+    if (parts.length === 3 && parts[0].length === 4) {
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return this.utilService.formatDateDDMMYYYY(raw) || s;
   }
 
   public get militarCedula(): string {
@@ -775,6 +862,12 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
     } else if (statusId === "100") {
       this.pendingTableConfig.actions = [
         {
+          name: "puntoCuenta",
+          icon: "fa-file-contract",
+          tooltip: "Punto de Cuenta",
+          buttonClass: "btn-circular btn-teal-soft shadow-sm ml-2",
+        },
+        {
           name: "cartaBanco",
           icon: "fa-file-pdf",
           tooltip: "Carta a Banco",
@@ -915,6 +1008,8 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
     this.isSearching = true;
     this.lastSearchedCedula = this.searchCedula;
     this.militarData = null;
+    this.directivaData = null;
+    this.isLoadingSituacion = false;
     this.historyTableData = [];
     this.calculosData = null;
     this.porcentajeAnticipo = 0;
@@ -938,12 +1033,30 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
               // Consultar movimientos
               this.cargarMovimientos();
 
-              // Obtener directivaID y gradoID modularizado (similar a identificación)
+              // Obtener directivaID, status_id PACE y gradoID
+              this.isLoadingSituacion = true;
               this.prestacionesService
                 .obtenerDirectivaId(this.searchCedula)
                 .subscribe({
                   next: (dirData: any) => {
-                    const directivaObj = dirData.Cuerpo?.[0];
+                    const directivaObj = dirData?.Cuerpo?.[0] || null;
+                    this.directivaData = directivaObj;
+                    this.isLoadingSituacion = false;
+
+                    if (!this.puedeSolicitarAnticipo) {
+                      this.utilService.AlertMini(
+                        "top-end",
+                        "warning",
+                        this.codigoSituacionMilitar ===
+                        (environment.prestaciones?.estatusBeneficiarioFiniquito ??
+                          203)
+                          ? "Beneficiario Finiquitado (203)"
+                          : "Militar Retirado",
+                        3500,
+                      );
+                    }
+                    this.cdr.markForCheck();
+
                     const directivaId = directivaObj?.directiva_sueldo_id || 1;
                     const gradoId =
                       directivaObj?.grado_id ||
@@ -972,8 +1085,20 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
                           ),
                       });
                   },
-                  error: (dirErr) =>
-                    console.error("Error obteniendo directiva ID:", dirErr),
+                  error: (dirErr) => {
+                    this.directivaData = null;
+                    this.isLoadingSituacion = false;
+                    console.error("Error obteniendo directiva ID:", dirErr);
+                    if (!this.puedeSolicitarAnticipo) {
+                      this.utilService.AlertMini(
+                        "top-end",
+                        "warning",
+                        "Militar Retirado",
+                        3500,
+                      );
+                    }
+                    this.cdr.markForCheck();
+                  },
                 });
             } else {
               alert("No se encontraron resultados para la cédula ingresada.");
@@ -1135,11 +1260,37 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
         size: "md",
         windowClass: "pastel-modal",
       });
+    } else if (event.actionName === "puntoCuenta") {
+      this.generarPuntoCuenta(event.row);
     } else if (event.actionName === "cartaBanco") {
       this.generarCartaBanco(event.row);
     } else if (event.actionName === "ver") {
       alert(
         `Ver detalles de ${event.row.nombre || event.row.nombres_beneficiario || "solicitud"}`,
+      );
+    }
+  }
+
+  public async generarPuntoCuenta(orden: any): Promise<void> {
+    if (!orden) return;
+    if (!this.puntoCuentaPdf) {
+      this.utilService.AlertMini(
+        "top-end",
+        "warning",
+        "El generador de Punto de Cuenta aún no está listo.",
+        3000,
+      );
+      return;
+    }
+    try {
+      await this.cargarDatosYPuntoCuenta(orden);
+    } catch (err) {
+      console.error("Error generando Punto de Cuenta PDF:", err);
+      this.utilService.AlertMini(
+        "top-end",
+        "error",
+        "No se pudo generar el Punto de Cuenta en PDF.",
+        3500,
       );
     }
   }
@@ -1245,8 +1396,21 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
           "ADVERTENCIA: No se detectó id_operacion para actualizar estatus.",
         );
       }
-      await this.cargarDatosYPuntoCuenta(militar);
       await this.insertarMovimientoAnticipo(militar, orderId);
+      try {
+        await this.cargarDatosYPuntoCuenta(militar);
+      } catch (pdfErr) {
+        console.error(
+          "Anticipo aprobado, pero ocurrió un error generando el Punto de Cuenta:",
+          pdfErr,
+        );
+        this.utilService.AlertMini(
+          "top-end",
+          "warning",
+          "Anticipo aprobado. Puede reimprimir el Punto de Cuenta desde la pestaña Aprobados.",
+          4500,
+        );
+      }
     } catch (e) {
       console.error("Error al aprobar anticipo:", e);
     } finally {
@@ -1439,14 +1603,16 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
   }
 
   public solicitarAnticipo(): void {
-    if (
-      Number(this.militarData?.status_id) ===
-      environment.prestaciones.estatusBeneficiarioFiniquito
-    ) {
+    if (!this.puedeSolicitarAnticipo) {
+      const esFiniquitado =
+        this.codigoSituacionMilitar ===
+        (environment.prestaciones?.estatusBeneficiarioFiniquito ?? 203);
       Swal.fire({
         icon: "warning",
-        title: `<span style="color: #1e293b; font-weight: 700; font-size: 1.25rem;">Beneficiario Finiquitado</span>`,
-        text: "El beneficiario ya posee estatus de Finiquito de Prestaciones (203) y no puede tramitar nuevos anticipos.",
+        title: `<span style="color: #1e293b; font-weight: 700; font-size: 1.25rem;">${esFiniquitado ? "Beneficiario Finiquitado" : "Solicitud No Permitida"}</span>`,
+        text:
+          this.advertenciaSituacionMilitar ||
+          "Solo se permite solicitar anticipos a personal con estatus Activo en prestaciones (código 201).",
         confirmButtonText: "Entendido",
         confirmButtonColor: "#598c89",
       });
@@ -1484,6 +1650,7 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
           confirmButton: "btn px-4 py-2 font-weight-bold shadow-sm",
         },
       });
+      return;
     }
 
     this.modalService.open(this.modalSolicitar, {
@@ -1618,14 +1785,16 @@ export class AnticiposComponent extends BaseWorkflowClass implements OnDestroy {
       return;
     }
 
-    if (
-      Number(this.militarData?.status_id) ===
-      environment.prestaciones.estatusBeneficiarioFiniquito
-    ) {
+    if (!this.puedeSolicitarAnticipo) {
+      const esFiniquitado =
+        this.codigoSituacionMilitar ===
+        (environment.prestaciones?.estatusBeneficiarioFiniquito ?? 203);
       Swal.fire({
         icon: "warning",
-        title: `<span style="color: #1e293b; font-weight: 700; font-size: 1.25rem;">Beneficiario Finiquitado</span>`,
-        text: "El beneficiario ya posee estatus de Finiquito de Prestaciones (203) y no puede tramitar nuevos anticipos.",
+        title: `<span style="color: #1e293b; font-weight: 700; font-size: 1.25rem;">${esFiniquitado ? "Beneficiario Finiquitado" : "Solicitud No Permitida"}</span>`,
+        text:
+          this.advertenciaSituacionMilitar ||
+          "Solo se permite solicitar anticipos a personal con estatus Activo en prestaciones (código 201).",
         confirmButtonText: "Entendido",
         confirmButtonColor: "#598c89",
       });

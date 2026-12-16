@@ -595,3 +595,39 @@ button.btn.btn-volver-bandeja,
     border-right: 1px solid #d5e6e5;
   }
 }
+
+.alert-banner-amber {
+  background-color: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 12px;
+  padding: 0.7rem 1rem;
+  color: #92400e;
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+
+  i {
+    color: #d97706;
+    margin-top: 0.12rem;
+  }
+}
+
+.alert-banner-info {
+  background-color: #f0fdfa;
+  border: 1px solid #99f6e4;
+  border-radius: 12px;
+  padding: 0.7rem 1rem;
+  color: #115e59;
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+
+  i {
+    color: #4a8b89;
+    margin-top: 0.12rem;
+  }
+}

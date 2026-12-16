@@ -466,7 +466,7 @@ export class FiniquitosComponent
   // --- CONFIG: Tabla Histórico ---
   public historyTableConfig: DynamicTableConfig = {
     selectable: false,
-    rowClickable: false,
+    rowClickable: true,
     showPagination: true,
     pageSize: 5,
     hoverActions: false,
@@ -494,14 +494,14 @@ export class FiniquitosComponent
         header: "Motivo",
         type: "text",
         align: "left",
-        width: "36%",
+        width: "32%",
       },
       {
         key: "montoFormat",
         header: "Monto Total (Bs.)",
         type: "html",
         align: "right",
-        width: "20%",
+        width: "18%",
         cssClass: "font-weight-bold text-dark pr-4 text-nowrap",
       },
       {
@@ -509,8 +509,16 @@ export class FiniquitosComponent
         header: "Estatus",
         type: "html",
         align: "center",
-        width: "16%",
+        width: "14%",
         cssClass: "text-nowrap",
+      },
+    ],
+    actions: [
+      {
+        name: "ver",
+        icon: "fa-eye",
+        tooltip: "Ver Detalle del Finiquito",
+        buttonClass: "btn-circular btn-info-soft shadow-sm",
       },
     ],
   };
@@ -549,6 +557,7 @@ export class FiniquitosComponent
         if (calcResult) {
           this.calculosData = calcResult;
           this.calculoError = "";
+          this.actualizarBloqueoFiniquito();
           this.cdr.markForCheck();
         }
       },
@@ -1012,39 +1021,63 @@ export class FiniquitosComponent
             (item: any) => this.esMovimientoFiniquitoActivo(item),
           );
           this.historyTableData = movData.Cuerpo.map(
-            (item: any, idx: number) => ({
-              idSolicitud: `#FIN-${item.id || idx + 1}`,
-              fechaFormat:
-                this.formatDateDisplay(item.f_contable || item.fecha) ||
-                "N/D",
-              motivo:
+            (item: any, idx: number) => {
+              const fechaFmt =
+                this.formatDateDisplay(item.f_contable || item.fecha) || "N/D";
+              const montoNum = item.monto ? parseFloat(item.monto) : 0;
+              const estatusRaw =
+                item.estatus ||
+                item.nombre_status ||
+                item.status_id ||
+                item.nombre_anticipo ||
+                "280";
+              const motivoTxt =
                 item.concepto ||
                 item.motivo ||
                 item.observaciones ||
-                "FINIQUITO DE PRESTACIONES",
-              montoFormat: `<span class="text-dark font-weight-bold">Bs. ${(item.monto ? parseFloat(item.monto) : 0).toLocaleString("es-VE")}</span>`,
-              estatusFormat: this.getStatusBadge(
-                item.estatus ||
-                  item.nombre_status ||
-                  item.status_id ||
-                  item.nombre_anticipo ||
-                  "280",
-              ),
-            }),
+                "FINIQUITO DE PRESTACIONES";
+
+              return {
+                ...item,
+                id_operacion: item.codigo || item.id || idx + 1,
+                cedula: item.cedula || cedula,
+                cedula_afiliado: item.cedula || cedula,
+                nombre: this.militarNombreCompleto || item.nombre || "S/N",
+                grado: this.militarGrado || item.grado || "N/D",
+                componente: this.militarComponente || item.componente || "FANB",
+                fecha: fechaFmt,
+                f_retiro:
+                  item.f_retiro ||
+                  this.directivaData?.f_retiro ||
+                  this.calculosData?.base?.f_retiro ||
+                  "",
+                monto: montoNum,
+                montoBs: montoNum,
+                observacion:
+                  item.observaciones || item.observacion || motivoTxt,
+                idSolicitud: `#FIN-${item.id || idx + 1}`,
+                fechaFormat: fechaFmt,
+                motivo: motivoTxt,
+                montoFormat: `<span class="text-dark font-weight-bold">Bs. ${montoNum.toLocaleString("es-VE")}</span>`,
+                estatusFormat: this.getStatusBadge(estatusRaw),
+                esDesdeHistorico: true,
+                esAprobadoHistorico: this.esMovimientoFiniquitoActivo(item),
+              };
+            },
           );
         } else {
           this.tieneMovimientoFiniquitoActivo = false;
           this.historyTableData = [];
         }
         this.actualizarBloqueoFiniquito();
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         console.error("Error al cargar movimientos de finiquito:", err);
         this.tieneMovimientoFiniquitoActivo = false;
         this.historyTableData = [];
         this.actualizarBloqueoFiniquito();
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1074,16 +1107,86 @@ export class FiniquitosComponent
     return true;
   }
 
-  public actualizarBloqueoFiniquito(): void {
-    const statusBeneficiario = Number(
-      this.directivaData?.status_id ?? this.militarData?.status_id ?? 0,
-    );
+  private obtenerSituacionNormalizada(): string {
+    let sitVal =
+      this.militarData?.situacion ||
+      this.militarData?.persona?.datobasico?.situacion;
+    if (typeof sitVal === "object" && sitVal !== null) {
+      sitVal = sitVal.abreviatura || sitVal.nombre || "";
+    }
+    return String(sitVal || "").trim().toUpperCase();
+  }
 
+  public get codigoSituacionMilitar(): number {
+    return Number(
+      this.directivaData?.status_id ??
+        this.calculosData?.base?.status_id ??
+        this.calculosData?.status_id ??
+        this.militarData?.status_id ??
+        0,
+    );
+  }
+
+  private tieneFechaRetiroValida(): boolean {
+    const candidatas = [
+      this.directivaData?.f_retiro,
+      this.calculosData?.base?.f_retiro,
+      this.calculosData?.f_retiro,
+      this.militarData?.f_retiro,
+      this.militarData?.fretiro,
+    ];
+    for (const val of candidatas) {
+      if (!val) continue;
+      const iso = String(val).split("T")[0].split(" ")[0].trim();
+      if (
+        /^\d{4}-\d{2}-\d{2}$/.test(iso) &&
+        iso !== "1900-01-01" &&
+        iso !== "0001-01-01" &&
+        iso !== "0000-00-00"
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public get avisoRetiradoSinFiniquito(): string {
     if (
-      statusBeneficiario === this.prestacionesCfg.estatusBeneficiarioFiniquito
+      !this.militarData ||
+      this.isLoadingDirectiva ||
+      this.isVerificandoDuplicado ||
+      this.finiquitoBloqueadoMotivo
     ) {
+      return "";
+    }
+    const sit = this.obtenerSituacionNormalizada();
+    const tieneRetiro = this.tieneFechaRetiroValida();
+    if ((sit && sit !== "ACT" && sit !== "ACTIVO") || tieneRetiro) {
+      const codigo =
+        this.codigoSituacionMilitar ||
+        this.prestacionesCfg.estatusBeneficiarioActivo;
+      const etiquetaSit = sit && sit !== "ACT" && sit !== "ACTIVO" ? sit : "RETIRO";
+      return `Militar en situación ${etiquetaSit} sin finiquito cobrado (código ${codigo}). Habilitado para procesar solicitud de finiquito.`;
+    }
+    return "";
+  }
+
+  public actualizarBloqueoFiniquito(): void {
+    const statusBeneficiario = this.codigoSituacionMilitar;
+    const sit = this.obtenerSituacionNormalizada();
+    const codigoActivo = this.prestacionesCfg.estatusBeneficiarioActivo ?? 201;
+    const codigoFiniquito =
+      this.prestacionesCfg.estatusBeneficiarioFiniquito ?? 203;
+
+    if (statusBeneficiario === codigoFiniquito) {
       this.finiquitoBloqueadoMotivo =
-        `El beneficiario ya posee estatus de Finiquito de Prestaciones (${this.prestacionesCfg.estatusBeneficiarioFiniquito}).`;
+        `El beneficiario ya posee estatus de Finiquito de Prestaciones (${codigoFiniquito}).`;
+      return;
+    }
+
+    if (statusBeneficiario > 0 && statusBeneficiario !== codigoActivo) {
+      const detalle = `Código ${statusBeneficiario}${sit ? " · " + sit : ""}`;
+      this.finiquitoBloqueadoMotivo = `Estatus de beneficiario no habilitado para finiquito (${detalle}). Solo procede para personal con estatus ${codigoActivo} sin finiquito cobrado.`;
       return;
     }
 
@@ -1095,6 +1198,15 @@ export class FiniquitosComponent
 
     if (this.ordenFiniquitoPendienteId) {
       this.finiquitoBloqueadoMotivo = `Ya existe una solicitud de finiquito PENDIENTE (#${this.ordenFiniquitoPendienteId}) para esta cédula.`;
+      return;
+    }
+
+    if ((sit === "ACT" || sit === "ACTIVO") && !this.tieneFechaRetiroValida()) {
+      const detalle =
+        statusBeneficiario > 0
+          ? ` (Código ${statusBeneficiario} · ${sit})`
+          : ` (${sit})`;
+      this.finiquitoBloqueadoMotivo = `Militar en Situación Activo${detalle}. Solo se permite procesar finiquitos a personal en situación de Retiro o Fallecimiento sin finiquito cobrado.`;
       return;
     }
 
@@ -1682,6 +1794,24 @@ export class FiniquitosComponent
     });
   }
 
+  public onHistoryRowClick(row: any): void {
+    if (!row) return;
+    this.selectedMilitar = row;
+    this.modalService.open(this.modalDetalle, {
+      centered: true,
+      size: "lg",
+      windowClass: "pastel-modal",
+    });
+  }
+
+  public onHistoryAction(event: any): void {
+    const row = event?.row;
+    if (!row) return;
+    if (event?.actionName === "ver" || event?.action === "ver") {
+      this.onHistoryRowClick(row);
+    }
+  }
+
   public formatFechaDetalle(val: any): string {
     if (!val) return "N/A";
     const s = String(val).split("T")[0].trim();
@@ -2070,6 +2200,9 @@ export class FiniquitosComponent
   }
 
   public solicitarFiniquito(): void {
+    if (this.isLoadingDirectiva) {
+      return;
+    }
     this.actualizarBloqueoFiniquito();
     if (this.finiquitoBloqueadoMotivo) {
       this.utilService.AlertMini(
@@ -2187,6 +2320,8 @@ export class FiniquitosComponent
               });
           }
         } else {
+          this.directivaData = null;
+          this.actualizarBloqueoFiniquito();
           this.calculoError =
             "No se encontró directiva de sueldo asignada para el beneficiario.";
           this.utilService.AlertMini(
@@ -2201,6 +2336,8 @@ export class FiniquitosComponent
       },
       error: (err) => {
         console.error("Error al obtener directiva del militar:", err);
+        this.directivaData = null;
+        this.actualizarBloqueoFiniquito();
         this.calculoError =
           "Ocurrió un error al consultar la directiva del beneficiario.";
         this.utilService.AlertMini(

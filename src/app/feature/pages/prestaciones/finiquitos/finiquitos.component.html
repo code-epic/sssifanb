@@ -143,8 +143,13 @@
         <div class="col-md-3">
             <div class="modern-form-group mb-0">
                 <label>Fecha de Ingreso</label>
-                <app-pastel-datepicker class="prest-datepicker prest-datepicker-readonly" [ngModel]="militarData?.fingreso"
-                    iconClass="fas fa-calendar-check"></app-pastel-datepicker>
+                <div class="input-group">
+                    <div class="input-group-prepend">
+                        <span class="input-group-text"><i class="fas fa-calendar-check text-verde-titulos"></i></span>
+                    </div>
+                    <input type="text" class="form-control text-dark font-weight-bold"
+                        [value]="militarData ? militarFechaIngreso : ''" readonly>
+                </div>
             </div>
         </div>
         <div class="col-md-5">
@@ -168,25 +173,42 @@
         </div>
     </div>
 
-    <div class="d-flex justify-content-end align-items-center flex-wrap mt-5 mb-4 px-3" *ngIf="militarData">
-        <span *ngIf="finiquitoBloqueadoMotivo" class="badge-bloqueo-finiquito mr-3 mb-2 mb-md-0">
-            <i class="fas fa-ban"></i> {{ finiquitoBloqueadoMotivo }}
-        </span>
-        <span *ngIf="!finiquitoBloqueadoMotivo && calculoError && !calculosData" class="text-danger small font-weight-600 mr-3">
-            <i class="fas fa-exclamation-circle mr-1"></i> {{ calculoError }}
-        </span>
-        <button *ngIf="!finiquitoBloqueadoMotivo && calculoError && !calculosData" class="btn btn-header-action gray px-4 mr-2"
-            (click)="getDirectivaID(searchCedula)" [disabled]="isLoadingDirectiva">
-            <i class="fas fa-redo"></i> Reintentar Cálculos
-        </button>
-        <button class="btn btn-header-action teal px-5" (click)="solicitarFiniquito()"
-            [disabled]="!calculosData || !!finiquitoBloqueadoMotivo || isVerificandoDuplicado">
-            <i class="fas fa-ban" *ngIf="finiquitoBloqueadoMotivo"></i>
-            <i class="fas fa-check-circle" *ngIf="!finiquitoBloqueadoMotivo && calculosData && !isVerificandoDuplicado"></i>
-            <i class="fas fa-spinner fa-spin" *ngIf="!finiquitoBloqueadoMotivo && (!calculosData && !calculoError || isVerificandoDuplicado)"></i>
-            <i class="fas fa-exclamation-triangle" *ngIf="!finiquitoBloqueadoMotivo && !calculosData && calculoError"></i>
-            {{ finiquitoBloqueadoMotivo ? 'Finiquito No Disponible' : (isVerificandoDuplicado ? 'Verificando...' : (calculosData ? 'Procesar Finiquito' : (calculoError ? 'Cálculos No Disponibles' : 'Generando Cálculos...'))) }}
-        </button>
+    <div class="d-flex justify-content-between align-items-center flex-wrap mt-4 mb-4 px-3" style="gap: 0.75rem;"
+        *ngIf="militarData">
+        <div class="flex-grow-1">
+            <div *ngIf="isLoadingDirectiva" class="small text-muted font-weight-600">
+                <i class="fas fa-spinner fa-spin mr-1 text-verde-titulos"></i> Validando situación militar...
+            </div>
+            <div *ngIf="!isLoadingDirectiva && finiquitoBloqueadoMotivo" class="alert-banner-amber">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>{{ finiquitoBloqueadoMotivo }}</span>
+            </div>
+            <div *ngIf="!isLoadingDirectiva && avisoRetiradoSinFiniquito" class="alert-banner-info">
+                <i class="fas fa-info-circle"></i>
+                <span>{{ avisoRetiradoSinFiniquito }}</span>
+            </div>
+            <span *ngIf="!isLoadingDirectiva && !finiquitoBloqueadoMotivo && calculoError && !calculosData"
+                class="text-danger small font-weight-600 d-inline-block mt-1">
+                <i class="fas fa-exclamation-circle mr-1"></i> {{ calculoError }}
+            </span>
+        </div>
+        <div class="d-flex align-items-center ml-auto" style="gap: 0.5rem;">
+            <button *ngIf="!isLoadingDirectiva && !finiquitoBloqueadoMotivo && calculoError && !calculosData"
+                type="button" class="btn btn-header-action gray px-4"
+                (click)="getDirectivaID(searchCedula)" [disabled]="isLoadingDirectiva">
+                <i class="fas fa-redo"></i> Reintentar Cálculos
+            </button>
+            <button type="button" class="btn btn-header-action teal px-5" (click)="solicitarFiniquito()"
+                [disabled]="!calculosData || !!finiquitoBloqueadoMotivo || isVerificandoDuplicado || isLoadingDirectiva"
+                [ngbTooltip]="!isLoadingDirectiva && finiquitoBloqueadoMotivo ? finiquitoBloqueadoMotivo : ''"
+                container="body">
+                <i class="fas fa-ban" *ngIf="!isLoadingDirectiva && finiquitoBloqueadoMotivo"></i>
+                <i class="fas fa-check-circle" *ngIf="!isLoadingDirectiva && !finiquitoBloqueadoMotivo && calculosData && !isVerificandoDuplicado"></i>
+                <i class="fas fa-spinner fa-spin" *ngIf="isLoadingDirectiva || (!finiquitoBloqueadoMotivo && (!calculosData && !calculoError || isVerificandoDuplicado))"></i>
+                <i class="fas fa-exclamation-triangle" *ngIf="!isLoadingDirectiva && !finiquitoBloqueadoMotivo && !calculosData && calculoError"></i>
+                {{ isLoadingDirectiva ? 'Validando situación...' : (finiquitoBloqueadoMotivo ? 'Finiquito No Disponible' : (isVerificandoDuplicado ? 'Verificando...' : (calculosData ? 'Procesar Finiquito' : (calculoError ? 'Cálculos No Disponibles' : 'Generando Cálculos...')))) }}
+            </button>
+        </div>
     </div>
 
     <!-- CARD: Histórico de Finiquitos (Aparece al consultar cédula) -->
@@ -203,7 +225,8 @@
             </div>
         </div>
         <div class="card-body p-0">
-            <app-dynamic-table [config]="historyTableConfig" [data]="historyTableData">
+            <app-dynamic-table [config]="historyTableConfig" [data]="historyTableData"
+                (rowClick)="onHistoryRowClick($event)" (actionClick)="onHistoryAction($event)">
             </app-dynamic-table>
         </div>
     </div>
@@ -879,7 +902,8 @@
                     <button type="button" class="btn btn-header-action gray" (click)="modal.dismiss()">
                         Cancelar
                     </button>
-                    <button type="button" class="btn btn-header-action teal px-4" [disabled]="isProcessingAction" (click)="procesarSolicitud()">
+                    <button type="button" class="btn btn-header-action teal px-4"
+                        [disabled]="isProcessingAction || !!finiquitoBloqueadoMotivo" (click)="procesarSolicitud()">
                         <i class="fas fa-spinner fa-spin" *ngIf="isProcessingAction"></i>
                         <i class="fas fa-check-double" *ngIf="!isProcessingAction"></i>
                         {{ isProcessingAction ? 'Procesando...' : 'Procesar Finiquito' }}
@@ -1000,7 +1024,7 @@
 
             <div class="prest-modal-footer justify-content-end">
                 <div class="prest-modal-actions">
-                    <button *ngIf="currentTabId === '100'" type="button" class="btn btn-header-action teal-soft"
+                    <button *ngIf="currentTabId === '100' || selectedMilitar?.esAprobadoHistorico" type="button" class="btn btn-header-action teal-soft"
                         (click)="generarActaFiniquito(selectedMilitar)">
                         <i class="fas fa-file-contract"></i> Acta Finiquito (PDF)
                     </button>

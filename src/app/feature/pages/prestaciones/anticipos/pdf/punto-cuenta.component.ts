@@ -271,14 +271,14 @@ export class PuntoCuentaComponent extends PdfLayoutBase {
 
     return new Promise<void>((resolve, reject) => {
       try {
-        pdfMake
-          .createPdf(docDefinition)
-          .getBase64()
-          .then((base64Data: string) => {
-            const dataUri = `data:application/pdf;base64,${base64Data}`;
-            const fileName = `Punto_De_Cuenta_Anticipo_${cedula}.pdf`;
+        const pdfDoc = pdfMake.createPdf(docDefinition);
+        const fileName = `Punto_De_Cuenta_Anticipo_${cedula || "SN"}.pdf`;
 
-            if (window.parent && window !== window.parent) {
+        if (window.parent && window !== window.parent) {
+          pdfDoc
+            .getBase64()
+            .then((base64Data: string) => {
+              const dataUri = `data:application/pdf;base64,${base64Data}`;
               window.parent.postMessage(
                 {
                   type: "OPEN_PDF",
@@ -290,32 +290,35 @@ export class PuntoCuentaComponent extends PdfLayoutBase {
                 "*",
               );
               resolve();
-            } else {
-              const isMobile = /iPhone|iPad|iPod|Android/i.test(
-                navigator.userAgent,
-              );
-              if (isMobile) {
-                pdfMake
-                  .createPdf(docDefinition)
-                  .getBlob()
-                  .then((blob: Blob) => {
-                    const url = window.URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.style.display = "none";
-                    a.href = url;
-                    a.download = fileName;
-                    document.body.appendChild(a);
-                    a.click();
-                    window.URL.revokeObjectURL(url);
-                    document.body.removeChild(a);
-                    resolve();
-                  });
-              } else {
-                pdfMake.createPdf(docDefinition).open();
+            })
+            .catch(reject);
+          return;
+        }
+
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+        pdfDoc
+          .getBlob()
+          .then((blob: Blob) => {
+            const url = window.URL.createObjectURL(blob);
+            if (!isMobile) {
+              const win = window.open(url, "_blank");
+              if (win && !win.closed) {
+                setTimeout(() => window.URL.revokeObjectURL(url), 60000);
                 resolve();
+                return;
               }
             }
-          });
+            const a = document.createElement("a");
+            a.style.display = "none";
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => window.URL.revokeObjectURL(url), 10000);
+            document.body.removeChild(a);
+            resolve();
+          })
+          .catch(reject);
       } catch (err) {
         reject(err);
       }
