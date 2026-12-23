@@ -3,6 +3,10 @@ import { CommonModule } from "@angular/common";
 import { PdfLayoutBase } from "../../../afiliacion/identificacion/pdf/pdf-layout-base.component";
 import * as pdfMake from "pdfmake/build/pdfmake";
 import { Sha256Service } from "src/app/core/services/util/sha256";
+import {
+  FIRMANTES_PRESTACIONES_BYSS,
+  MEMBRETE_PRESTACIONES_BYSS,
+} from "../../prestaciones-pdf.constants";
 
 @Component({
   selector: "app-carta-banco-finiquito-fallecido",
@@ -136,6 +140,7 @@ export class CartaBancoFiniquitoFallecidoComponent extends PdfLayoutBase {
       qrImg,
       firmaImg,
       selloImg,
+      headerLines: MEMBRETE_PRESTACIONES_BYSS,
       title: "MEMORÁNDUM - REMISIÓN DE FINIQUITOS POR FALLECIMIENTO",
       bodyContent,
     });
@@ -428,7 +433,7 @@ export class CartaBancoFiniquitoFallecidoComponent extends PdfLayoutBase {
             margin: [0, 5, 0, 20],
           },
           {
-            text: "TCNEL. CARLOS JOSE MORENO RODRIGUEZ\nGERENTE DE BIENESTAR Y SEGURIDAD SOCIAL",
+            text: `${FIRMANTES_PRESTACIONES_BYSS.gerenteByssNombre}\n${FIRMANTES_PRESTACIONES_BYSS.gerenteByssCargo}`,
             alignment: "center",
             bold: true,
             fontSize: 9.5,

@@ -3,6 +3,7 @@ import { CommonModule } from "@angular/common";
 import { PdfLayoutBase } from "../../../afiliacion/identificacion/pdf/pdf-layout-base.component";
 import * as pdfMake from "pdfmake/build/pdfmake";
 import { Sha256Service } from "src/app/core/services/util/sha256";
+import { MEMBRETE_PRESTACIONES_BYSS } from "../../prestaciones-pdf.constants";
 
 export interface IReporteMedidasMeta {
   estatusNombre: string;
@@ -61,6 +62,7 @@ export class MedidaJudicialPdfComponent extends PdfLayoutBase {
       qrImg,
       firmaImg,
       selloImg,
+      headerLines: MEMBRETE_PRESTACIONES_BYSS,
       title: "PLANILLA DE MEDIDA JUDICIAL",
       bodyContent,
     });
@@ -106,6 +108,7 @@ export class MedidaJudicialPdfComponent extends PdfLayoutBase {
       qrImg,
       firmaImg,
       selloImg,
+      headerLines: MEMBRETE_PRESTACIONES_BYSS,
       title: "REPORTE CONSOLIDADO DE MEDIDAS JUDICIALES",
       bodyContent,
     });

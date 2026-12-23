@@ -27,6 +27,7 @@ import {
   IDiferenciaAsignacionPayload,
 } from "./pdf/diferencia-asignacion-fallecido.component";
 import { HojaVidaComponent } from "../../afiliacion/identificacion/pdf/hoja-vida.component";
+import { MEMBRETE_PRESTACIONES_BYSS } from "../prestaciones-pdf.constants";
 import {
   GrupoLegalHeredero,
   IBeneficiarioPaceInsert,
@@ -83,6 +84,7 @@ export class FiniquitosFallecidoComponent
 
   public hojaVidaMilitarTarget: any = null;
   public isGeneratingPdf: boolean = false;
+  public readonly membretePrestaciones = MEMBRETE_PRESTACIONES_BYSS;
 
   public selectedRows: any[] = [];
   private readonly prestacionesCfg = environment.prestaciones;

@@ -4,6 +4,10 @@ import { PdfLayoutBase } from "../../../afiliacion/identificacion/pdf/pdf-layout
 import * as pdfMake from "pdfmake/build/pdfmake";
 import { Sha256Service } from "src/app/core/services/util/sha256";
 import { IHerederoFallecido } from "src/app/core/models/prestaciones/finiquito-fallecido.model";
+import {
+  FIRMANTES_PRESTACIONES_BYSS,
+  MEMBRETE_PRESTACIONES_BYSS,
+} from "../../prestaciones-pdf.constants";
 
 export interface IDiferenciaAsignacionPayload {
   causante: {
@@ -76,6 +80,7 @@ export class DiferenciaAsignacionFallecidoComponent extends PdfLayoutBase {
       qrImg,
       firmaImg,
       selloImg,
+      headerLines: MEMBRETE_PRESTACIONES_BYSS,
       title: "LIQUIDACIÓN DE DIFERENCIA DE ASIGNACIÓN DE ANTIGÜEDAD (FALLECIDO)",
       bodyContent,
     });
@@ -353,7 +358,7 @@ export class DiferenciaAsignacionFallecidoComponent extends PdfLayoutBase {
                 stack: [
                   { text: "APROBADO POR", fontSize: 7.5, bold: true, alignment: "center", color: "#475569" },
                   { text: "\n\n_______________________", alignment: "center", fontSize: 8 },
-                  { text: "GERENTE DE BIENESTAR Y SEGURIDAD SOCIAL", fontSize: 7.2, alignment: "center", margin: [0, 2, 0, 0] },
+                  { text: `${FIRMANTES_PRESTACIONES_BYSS.gerenteByssNombre}\n${FIRMANTES_PRESTACIONES_BYSS.gerenteByssCargo}`, fontSize: 7.2, alignment: "center", margin: [0, 2, 0, 0] },
                 ],
                 margin: [2, 4, 2, 4],
               },

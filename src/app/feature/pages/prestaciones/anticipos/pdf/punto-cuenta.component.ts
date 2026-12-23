@@ -3,6 +3,10 @@ import { CommonModule } from "@angular/common";
 import { PdfLayoutBase } from "../../../afiliacion/identificacion/pdf/pdf-layout-base.component";
 import * as pdfMake from "pdfmake/build/pdfmake";
 import { Sha256Service } from "src/app/core/services/util/sha256";
+import {
+  FIRMANTES_PRESTACIONES_BYSS,
+  MEMBRETE_PRESTACIONES_BYSS,
+} from "../../prestaciones-pdf.constants";
 
 @Component({
   selector: "app-punto-cuenta",
@@ -76,13 +80,14 @@ export class PuntoCuentaComponent extends PdfLayoutBase {
       qrImg,
       firmaImg,
       selloImg,
+      headerLines: MEMBRETE_PRESTACIONES_BYSS,
       title: "",
       bodyContent,
     });
 
     // Configuración exacta para formato vertical idéntico al modelo militar oficial
     docDefinition.pageOrientation = "portrait";
-    docDefinition.pageMargins = [34, 122, 34, 45];
+    docDefinition.pageMargins = [34, 140, 34, 45];
     docDefinition.content = bodyContent;
 
     const now = new Date();
@@ -108,7 +113,7 @@ export class PuntoCuentaComponent extends PdfLayoutBase {
         margin: [34, 12, 34, 0],
         stack: [
           {
-            text: "PUNTO DE CUENTA AL CIUDADANO GENERAL DE DIVISIÓN\nPRESIDENTE DE LA JUNTA ADMINISTRADORA DEL I.P.S.F.A.",
+            text: "PUNTO DE CUENTA AL CIUDADANO GENERAL DE DIVISIÓN\nPRESIDENTE DE LA JUNTA ADMINISTRADORA DEL I.P.S.F.A.N.B.",
             alignment: "center",
             bold: true,
             fontSize: 9.5,
@@ -123,21 +128,20 @@ export class PuntoCuentaComponent extends PdfLayoutBase {
                   {
                     stack: [
                       logoImg
-                        ? { image: "logo", fit: [38, 38], alignment: "center" }
-                        : { text: "", margin: [0, 10, 0, 0] },
-                      {
-                        text: "República Bolivariana de Venezuela",
+                        ? { image: "logo", fit: [34, 34], alignment: "center" }
+                        : { text: "", margin: [0, 8, 0, 0] },
+                      ...MEMBRETE_PRESTACIONES_BYSS.map((linea, idx) => ({
+                        text: linea.text,
                         alignment: "center",
-                        bold: true,
-                        fontSize: 6,
-                        margin: [0, 2, 0, 0],
-                      },
-                      {
-                        text: "Instituto de Previsión Social de la FANB",
-                        alignment: "center",
-                        fontSize: 5.5,
-                        margin: [0, 0, 0, 2],
-                      },
+                        bold: Boolean(linea.bold),
+                        fontSize: 4.8,
+                        margin:
+                          idx === 0
+                            ? [0, 2, 0, 0]
+                            : idx === MEMBRETE_PRESTACIONES_BYSS.length - 1
+                              ? [0, 0, 0, 2]
+                              : [0, 0, 0, 0],
+                      })),
                       {
                         table: {
                           widths: ["100%"],
@@ -177,14 +181,14 @@ export class PuntoCuentaComponent extends PdfLayoutBase {
                                 color: "#475569",
                               },
                               {
-                                text: "TCNEL. CARLOS JOSE MORENO RODRIGUEZ",
+                                text: FIRMANTES_PRESTACIONES_BYSS.gerenteByssNombre,
                                 bold: true,
                                 fontSize: 8,
                                 alignment: "center",
                                 margin: [0, 1, 0, 0],
                               },
                               {
-                                text: "GERENTE DE BIENESTAR Y SEGURIDAD SOCIAL",
+                                text: FIRMANTES_PRESTACIONES_BYSS.gerenteByssCargo,
                                 bold: true,
                                 fontSize: 7,
                                 alignment: "center",
@@ -465,7 +469,7 @@ export class PuntoCuentaComponent extends PdfLayoutBase {
                 stack: [
                   {
                     text: [
-                      "  Esta Gerencia somete a la consideración del ciudadano GD. Presidente de la Junta Administradora del IPSFA, el siguiente planteamiento:\n\n",
+                      "  Esta Gerencia somete a la consideración del ciudadano GD. Presidente de la Junta Administradora del I.P.S.F.A.N.B., el siguiente planteamiento:\n\n",
                       "  La solicitud formulada por el ciudadano ",
                       { text: nombreCompletoMilitar, bold: true },
                       ", titular de la cédula de identidad ",
@@ -513,7 +517,7 @@ export class PuntoCuentaComponent extends PdfLayoutBase {
             [
               {
                 text: [
-                  "  Salvo mejor criterio, esta Gerencia propone muy respetuosamente al ciudadano GD. Presidente de la Junta Administradora del IPSFA, se autorice la tramitación y liquidación del adelanto de Asignación de Antigüedad por la cantidad de Bs. ",
+                  "  Salvo mejor criterio, esta Gerencia propone muy respetuosamente al ciudadano GD. Presidente de la Junta Administradora del I.P.S.F.A.N.B., se autorice la tramitación y liquidación del adelanto de Asignación de Antigüedad por la cantidad de Bs. ",
                   { text: fmt(montoOtorgar), bold: true },
                   " (",
                   { text: `${fmt(porcentajeOtorgado)}%`, bold: true },
@@ -545,7 +549,7 @@ export class PuntoCuentaComponent extends PdfLayoutBase {
           body: [
             [
               redHeader(
-                "DECISIÓN DEL PRESIDENTE DE LA JUNTA ADMINISTRADORA DEL I.P.S.F.A.:",
+                "DECISIÓN DEL PRESIDENTE DE LA JUNTA ADMINISTRADORA DEL I.P.S.F.A.N.B.:",
               ),
             ],
             [
@@ -617,14 +621,14 @@ export class PuntoCuentaComponent extends PdfLayoutBase {
                             color: "#64748B",
                           },
                           {
-                            text: "TCNEL. JOSE TRINIDAD DORANTE",
+                            text: FIRMANTES_PRESTACIONES_BYSS.gerenteByssNombre,
                             bold: true,
                             fontSize: 8,
                             alignment: "center",
                             margin: [0, 2, 0, 0],
                           },
                           {
-                            text: "GERENTE DE BIENESTAR Y SEGURIDAD SOCIAL",
+                            text: FIRMANTES_PRESTACIONES_BYSS.gerenteByssCargo,
                             bold: true,
                             fontSize: 7,
                             alignment: "center",
@@ -668,20 +672,20 @@ export class PuntoCuentaComponent extends PdfLayoutBase {
                             color: "#64748B",
                           },
                           {
-                            text: "ENRIQUE JOSÉ AROCHA RIVAS",
+                            text: FIRMANTES_PRESTACIONES_BYSS.presidenteNombre,
                             bold: true,
                             fontSize: 8,
                             alignment: "center",
                             margin: [0, 2, 0, 0],
                           },
                           {
-                            text: "GENERAL DE DIVISIÓN",
+                            text: FIRMANTES_PRESTACIONES_BYSS.presidenteGrado,
                             bold: true,
                             fontSize: 7,
                             alignment: "center",
                           },
                           {
-                            text: "PRESIDENTE DEL I.P.S.F.A.",
+                            text: FIRMANTES_PRESTACIONES_BYSS.presidenteCargo,
                             bold: true,
                             fontSize: 7,
                             alignment: "center",

@@ -3,6 +3,7 @@ import { CommonModule } from "@angular/common";
 import { PdfLayoutBase } from "../../../afiliacion/identificacion/pdf/pdf-layout-base.component";
 import * as pdfMake from "pdfmake/build/pdfmake";
 import { Sha256Service } from "src/app/core/services/util/sha256";
+import { MEMBRETE_PRESTACIONES_BYSS } from "../../prestaciones-pdf.constants";
 
 @Component({
   selector: "app-acta-finiquito",
@@ -24,9 +25,9 @@ export class ActaFiniquitoComponent extends PdfLayoutBase {
 
     const cedulaRaw = String(
       orden.cedula_beneficiario ||
-        orden.cedula_afiliado ||
-        orden.cedula ||
-        "",
+      orden.cedula_afiliado ||
+      orden.cedula ||
+      "",
     ).trim();
     const orderId = String(orden.id_operacion || orden.id || "S/N").trim();
     const docId = `finiquito-${orderId}-${cedulaRaw}-${Date.now()}`;
@@ -56,6 +57,7 @@ export class ActaFiniquitoComponent extends PdfLayoutBase {
       qrImg,
       firmaImg,
       selloImg,
+      headerLines: MEMBRETE_PRESTACIONES_BYSS,
       title: "PLANILLA DE LIQUIDACIÓN DEFINITIVA DE FINIQUITO",
       bodyContent,
     });
@@ -345,7 +347,7 @@ export class ActaFiniquitoComponent extends PdfLayoutBase {
                     margin: [0, 0, 0, 6],
                   },
                   {
-                    text: "Liquidación emitida de conformidad con el Decreto con Rango, Valor y Fuerza de Ley Orgánica de Seguridad Social de la Fuerza Armada Nacional Bolivariana (Ley Negro Primero) y su normativa vigente del I.P.S.F.A.",
+                    text: "Liquidación emitida de conformidad con el Decreto con Rango, Valor y Fuerza de Ley Orgánica de Seguridad Social de la Fuerza Armada Nacional Bolivariana (Ley Negro Primero) y su normativa vigente del I.P.S.F.A.N.B.",
                     fontSize: 7.5,
                     italics: true,
                     color: "#475569",

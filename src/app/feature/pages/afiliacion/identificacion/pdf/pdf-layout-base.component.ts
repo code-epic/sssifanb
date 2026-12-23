@@ -208,6 +208,12 @@ export class PdfLayoutBase {
     gradoBadgeImg?: string;
     firmaImg?: string;
     selloImg?: string;
+    headerLines?: ReadonlyArray<{
+      text: string;
+      bold?: boolean;
+      fontSize?: number;
+      color?: string;
+    }>;
     title: string;
     bodyContent: any[];
   }): Promise<any> {
@@ -269,32 +275,35 @@ export class PdfLayoutBase {
             // Cabecera Zona 2: Membrete Oficial
             {
               width: "*",
-              stack: [
-                {
-                  text: "REPÚBLICA BOLIVARIANA DE VENEZUELA",
-                  bold: true,
-                  fontSize: 8,
-                },
-                {
-                  text: "MINISTERIO DEL PODER POPULAR PARA LA DEFENSA",
-                  fontSize: 8,
-                },
-                {
-                  text: "VICEMINISTERIO DE SERVICIOS PARA LA DEFENSA",
-                  fontSize: 8,
-                },
-                {
-                  text: "DIRECCIÓN GENERAL DE EMPRESAS Y SERVICIOS",
-                  fontSize: 8,
-                },
-                { text: "INSTITUTO DE PREVISIÓN SOCIAL DE LA", fontSize: 8 },
-                {
-                  text: "FUERZA ARMADA NACIONAL BOLIVARIANA",
-                  bold: true,
-                  fontSize: 8.5,
-                },
-                { text: "RIF: G-20003692-3", color: "#64748B", fontSize: 8 },
-              ],
+              stack:
+                options.headerLines && options.headerLines.length > 0
+                  ? options.headerLines.map((line) => ({ ...line }))
+                  : [
+                      {
+                        text: "REPÚBLICA BOLIVARIANA DE VENEZUELA",
+                        bold: true,
+                        fontSize: 8,
+                      },
+                      {
+                        text: "MINISTERIO DEL PODER POPULAR PARA LA DEFENSA",
+                        fontSize: 8,
+                      },
+                      {
+                        text: "VICEMINISTERIO DE SERVICIOS PARA LA DEFENSA",
+                        fontSize: 8,
+                      },
+                      {
+                        text: "DIRECCIÓN GENERAL DE EMPRESAS Y SERVICIOS",
+                        fontSize: 8,
+                      },
+                      { text: "INSTITUTO DE PREVISIÓN SOCIAL DE LA", fontSize: 8 },
+                      {
+                        text: "FUERZA ARMADA NACIONAL BOLIVARIANA",
+                        bold: true,
+                        fontSize: 8.5,
+                      },
+                      { text: "RIF: G-20003692-3", color: "#64748B", fontSize: 8 },
+                    ],
               alignment: "center",
               lineHeight: 1.15,
               color: "#1E293B",

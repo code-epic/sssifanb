@@ -4,6 +4,10 @@ import { PdfLayoutBase } from "../../../afiliacion/identificacion/pdf/pdf-layout
 import * as pdfMake from "pdfmake/build/pdfmake";
 import { Sha256Service } from "src/app/core/services/util/sha256";
 import { IHerederoFallecido } from "src/app/core/models/prestaciones/finiquito-fallecido.model";
+import {
+  FIRMANTES_PRESTACIONES_BYSS,
+  MEMBRETE_PRESTACIONES_BYSS,
+} from "../../prestaciones-pdf.constants";
 
 export interface IConsultoriaJuridicaPayload {
   causante: {
@@ -84,6 +88,7 @@ export class ConsultoriaJuridicaFallecidoComponent extends PdfLayoutBase {
       qrImg,
       firmaImg,
       selloImg,
+      headerLines: MEMBRETE_PRESTACIONES_BYSS,
       title: "REMISIÓN A CONSULTORÍA JURÍDICA — FINIQUITO POR FALLECIMIENTO",
       bodyContent,
     });
@@ -244,7 +249,7 @@ export class ConsultoriaJuridicaFallecidoComponent extends PdfLayoutBase {
           body: [
             [{ text: "NRO. REF.:", fontSize: 9, bold: true }, { text: `320.600-${nroRef}/CJ-FCP`, fontSize: 9, bold: true }],
             [{ text: "DE:", fontSize: 9, bold: true }, { text: "GERENCIA DE BIENESTAR Y SEGURIDAD SOCIAL (BYSS)", fontSize: 9, bold: true }],
-            [{ text: "PARA:", fontSize: 9, bold: true }, { text: "CONSULTORÍA JURÍDICA DEL I.P.S.F.A.", fontSize: 9, bold: true }],
+            [{ text: "PARA:", fontSize: 9, bold: true }, { text: "CONSULTORÍA JURÍDICA DEL I.P.S.F.A.N.B.", fontSize: 9, bold: true }],
             [{ text: "ASUNTO:", fontSize: 9, bold: true }, { text: "SOLICITUD DE DICTAMEN JURÍDICO Y VALIDACIÓN DE DISTRIBUCIÓN SUCESORAL (FINIQUITO FALLECIDO).", fontSize: 9, bold: true }],
             [{ text: "BASE LEGAL:", fontSize: 9, bold: true }, { text: `${data.reglaLegalBase || "Arts. 822–832 Código Civil"} · Ley Negro Primero (Arts. 43, 57, 60 y 61)`, fontSize: 8.5, bold: true }],
           ],
@@ -392,7 +397,7 @@ export class ConsultoriaJuridicaFallecidoComponent extends PdfLayoutBase {
                 stack: [
                   { text: "REVISADO POR", fontSize: 7.5, bold: true, alignment: "center", color: "#475569" },
                   { text: "\n\n_______________________", alignment: "center", fontSize: 8 },
-                  { text: "GERENTE DE BIENESTAR Y SEGURIDAD SOCIAL", fontSize: 7.2, alignment: "center", margin: [0, 2, 0, 0] },
+                  { text: `${FIRMANTES_PRESTACIONES_BYSS.gerenteByssNombre}\n${FIRMANTES_PRESTACIONES_BYSS.gerenteByssCargo}`, fontSize: 7.2, alignment: "center", margin: [0, 2, 0, 0] },
                 ],
                 margin: [2, 4, 2, 4],
               },
@@ -400,7 +405,7 @@ export class ConsultoriaJuridicaFallecidoComponent extends PdfLayoutBase {
                 stack: [
                   { text: "VISTO BUENO JURÍDICO", fontSize: 7.5, bold: true, alignment: "center", color: "#475569" },
                   { text: "\n\n_______________________", alignment: "center", fontSize: 8 },
-                  { text: "CONSULTORÍA JURÍDICA I.P.S.F.A.", fontSize: 7.2, alignment: "center", margin: [0, 2, 0, 0] },
+                  { text: "CONSULTORÍA JURÍDICA I.P.S.F.A.N.B.", fontSize: 7.2, alignment: "center", margin: [0, 2, 0, 0] },
                 ],
                 margin: [2, 4, 2, 4],
               },

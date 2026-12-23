@@ -4,6 +4,10 @@ import { PdfLayoutBase } from "./pdf-layout-base.component";
 import * as pdfMake from "pdfmake/build/pdfmake";
 import { Sha256Service } from "src/app/core/services/util/sha256";
 import { UtilService } from "src/app/core/services/util/util.service";
+import {
+  FIRMANTES_PRESTACIONES_BYSS,
+  IMembreteLineaPdf,
+} from "../../../prestaciones/prestaciones-pdf.constants";
 
 @Component({
   selector: "app-hoja-vida",
@@ -23,6 +27,7 @@ export class HojaVidaComponent extends PdfLayoutBase {
   @Input() public calculosBunker: any;
   @Input() public fechaUltimoAnticipo: string = "";
   @Input() public movimientos: any[] = [];
+  @Input() public headerLines?: readonly IMembreteLineaPdf[];
 
   /**
    * Ejecuta la generación y apertura de la Hoja de Vida en PDF
@@ -67,6 +72,7 @@ export class HojaVidaComponent extends PdfLayoutBase {
       gradoBadgeImg,
       firmaImg,
       selloImg,
+      headerLines: this.headerLines,
       title: "Hoja de Vida SSSIFANB",
       bodyContent,
     });
@@ -390,7 +396,71 @@ export class HojaVidaComponent extends PdfLayoutBase {
           body: historyRows
         },
         layout: standardTableLayout,
-        margin: [0, 0, 0, 10]
+        margin: [0, 0, 0, 14]
+      },
+
+      // FIRMAS AUTORIZADAS (DPTO. DE FIDEICOMISO Y GERENCIA BYSS)
+      {
+        unbreakable: true,
+        columns: [
+          {
+            width: "50%",
+            stack: [
+              { text: "", margin: [0, 26, 0, 0] },
+              {
+                text: "_______________________________________",
+                alignment: "center",
+                color: "#64748B",
+                fontSize: 8,
+              },
+              {
+                text: FIRMANTES_PRESTACIONES_BYSS.jefeDptoFideicomisoNombre,
+                bold: true,
+                fontSize: 8,
+                alignment: "center",
+                color: "#0F172A",
+                margin: [0, 3, 0, 0],
+              },
+              {
+                text: FIRMANTES_PRESTACIONES_BYSS.jefeDptoFideicomisoCargo,
+                bold: true,
+                fontSize: 7.2,
+                alignment: "center",
+                color: "#475569",
+                margin: [0, 1, 0, 0],
+              },
+            ],
+          },
+          {
+            width: "50%",
+            stack: [
+              { text: "", margin: [0, 26, 0, 0] },
+              {
+                text: "_______________________________________",
+                alignment: "center",
+                color: "#64748B",
+                fontSize: 8,
+              },
+              {
+                text: FIRMANTES_PRESTACIONES_BYSS.gerenteByssNombre,
+                bold: true,
+                fontSize: 8,
+                alignment: "center",
+                color: "#0F172A",
+                margin: [0, 3, 0, 0],
+              },
+              {
+                text: FIRMANTES_PRESTACIONES_BYSS.gerenteByssCargo,
+                bold: true,
+                fontSize: 7.2,
+                alignment: "center",
+                color: "#475569",
+                margin: [0, 1, 0, 0],
+              },
+            ],
+          },
+        ],
+        margin: [0, 8, 0, 6],
       }
     ];
   }
