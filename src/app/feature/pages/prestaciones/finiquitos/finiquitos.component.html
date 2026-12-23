@@ -554,9 +554,8 @@
                                     <div class="input-group-prepend">
                                         <span class="input-group-text"><i class="fas fa-list-ul"></i></span>
                                     </div>
-                                    <select class="form-control" [(ngModel)]="motivoFiniquito" (ngModelChange)="onMotivoFiniquitoChange()">
+                                    <select class="form-control" [(ngModel)]="motivoFiniquito">
                                         <option value="RETIRO POR TIEMPO DE SERVICIO">RETIRO POR TIEMPO DE SERVICIO</option>
-                                        <option value="CAUSA DE MUERTE / FALLECIMIENTO">CAUSA DE MUERTE / FALLECIMIENTO</option>
                                         <option value="INVALIDEZ O INCAPACIDAD">INVALIDEZ O INCAPACIDAD</option>
                                         <option value="CESE DE FUNCIONES">CESE DE FUNCIONES</option>
                                     </select>
@@ -573,87 +572,6 @@
                                     placeholder="DD/MM/YYYY">
                                 </app-pastel-datepicker>
                             </div>
-                        </div>
-                    </div>
-
-                    <!-- Distribución a Beneficiarios / Herederos Legales (Art. 43 Ley Negro Primero) -->
-                    <div *ngIf="esCausaMuerte" class="herederos-card">
-                        <div class="herederos-header">
-                            <div class="d-flex align-items-center">
-                                <div class="herederos-icon-box mr-3">
-                                    <i class="fas fa-users"></i>
-                                </div>
-                                <div>
-                                    <h6 class="font-weight-bold text-dark mb-0">Distribución a Beneficiarios / Herederos Legales (Art. 43)</h6>
-                                    <p class="text-muted small mb-0 font-weight-500">
-                                        Ley Negro Primero: Cónyuge 60%, Hijos 20%, Padres 20% (con redistribución proporcional automática).
-                                    </p>
-                                </div>
-                            </div>
-                            <div class="herederos-controls" *ngIf="herederosDistribucion.length > 0">
-                                <span class="badge-prorrateo"
-                                    [ngClass]="totalPorcentajeHerederos === 100 ? 'badge-prorrateo-ok' : 'badge-prorrateo-error'">
-                                    <i class="fas" [ngClass]="totalPorcentajeHerederos === 100 ? 'fa-check-circle' : 'fa-exclamation-circle'"></i>
-                                    Total: {{ totalPorcentajeHerederos | number:'1.2-2' }}%
-                                </span>
-                                <button type="button" class="btn btn-header-action teal-soft btn-compact"
-                                    (click)="recalcularProrrateoHerederos()">
-                                    <i class="fas fa-balance-scale"></i> Aplicar Art. 43
-                                </button>
-                            </div>
-                        </div>
-
-                        <div *ngIf="herederosDistribucion.length > 0" class="table-responsive herederos-table-wrap">
-                            <table class="table table-sm herederos-table align-middle">
-                                <thead>
-                                    <tr>
-                                        <th class="text-center" style="width: 48px;">Inc.</th>
-                                        <th>Parentesco</th>
-                                        <th>Cédula</th>
-                                        <th>Beneficiario</th>
-                                        <th class="text-right" style="width: 115px;">% Cuota</th>
-                                        <th class="text-right" style="width: 145px;">Monto (Bs.)</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr *ngFor="let h of herederosDistribucion" [class.heredero-inactivo]="!h.seleccionado">
-                                        <td class="text-center align-middle">
-                                            <label class="custom-checkbox-heredero">
-                                                <input type="checkbox" [(ngModel)]="h.seleccionado" (ngModelChange)="recalcularProrrateoHerederos()">
-                                                <span class="checkmark-box"><i class="fas fa-check"></i></span>
-                                            </label>
-                                        </td>
-                                        <td class="align-middle">
-                                            <span class="badge-parentesco" [ngClass]="{
-                                                'parentesco-conyuge': h.grupoLegal === 'CONYUGE',
-                                                'parentesco-hijos': h.grupoLegal === 'HIJOS',
-                                                'parentesco-padres': h.grupoLegal === 'PADRES',
-                                                'parentesco-otros': h.grupoLegal === 'OTROS'
-                                            }">
-                                                <i class="fas" [ngClass]="{
-                                                    'fa-heart': h.grupoLegal === 'CONYUGE',
-                                                    'fa-child': h.grupoLegal === 'HIJOS',
-                                                    'fa-user-friends': h.grupoLegal === 'PADRES',
-                                                    'fa-user': h.grupoLegal === 'OTROS'
-                                                }"></i>
-                                                {{ h.parentescoLabel }}
-                                            </span>
-                                        </td>
-                                        <td class="align-middle font-weight-600 text-nowrap">{{ formatCedula(h.cedula) }}</td>
-                                        <td class="align-middle font-weight-600 text-dark">{{ h.nombreCompleto }}</td>
-                                        <td class="align-middle text-right">
-                                            <input type="number" class="form-control form-control-sm heredero-pct-input"
-                                                [(ngModel)]="h.porcentaje" [disabled]="!h.seleccionado" min="0" max="100" step="0.01">
-                                        </td>
-                                        <td class="align-middle text-right font-weight-bold text-dark text-nowrap">
-                                            Bs. {{ (h.seleccionado ? getMontoHeredero(h.porcentaje) : 0) | number:'1.2-2' }}
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <div *ngIf="herederosDistribucion.length === 0" class="herederos-empty-note mt-2">
-                            <i class="fas fa-info-circle mr-1"></i> El militar no tiene familiares activos registrados; se emitirá una orden consolidada a nombre del causante para posterior trámite sucesoral.
                         </div>
                     </div>
 

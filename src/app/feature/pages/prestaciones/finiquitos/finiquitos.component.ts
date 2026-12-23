@@ -68,18 +68,6 @@ export interface IMovimientoFiniquito {
   f_ult_modificacion: string;
 }
 
-export interface IHerederoFiniquito {
-  cedula: string;
-  nombres: string;
-  apellidos: string;
-  nombreCompleto: string;
-  parentescoCodigo: string;
-  parentescoLabel: string;
-  grupoLegal: "CONYUGE" | "HIJOS" | "PADRES" | "OTROS";
-  seleccionado: boolean;
-  porcentaje: number;
-}
-
 @Component({
   selector: "app-prest-finiquitos",
   templateUrl: "./finiquitos.component.html",
@@ -146,7 +134,6 @@ export class FiniquitosComponent
   public isVerificandoDuplicado: boolean = false;
   private tieneMovimientoFiniquitoActivo: boolean = false;
   private ordenFiniquitoPendienteId: string = "";
-  public herederosDistribucion: IHerederoFiniquito[] = [];
 
   public get militarNombreCompleto(): string {
     if (!this.militarData && !this.selectedMilitar) return "";
@@ -611,7 +598,6 @@ export class FiniquitosComponent
       this.isVerificandoDuplicado = false;
       this.tieneMovimientoFiniquitoActivo = false;
       this.ordenFiniquitoPendienteId = "";
-      this.herederosDistribucion = [];
       this.isProcessingAction = false;
     }
   }
@@ -827,14 +813,18 @@ export class FiniquitosComponent
     this.apiService.post("crud", payload).subscribe({
       next: (data: any) => {
         if (data.Cuerpo && data.Cuerpo.length > 0) {
-          const rawData = data.Cuerpo.filter(
-            (item: any) =>
-              item.movimiento_id === undefined ||
-              item.movimiento_id === null ||
-              this.prestacionesCfg.finiquitoMovimientoIdsPermitidos.includes(
-                Number(item.movimiento_id),
-              ),
-          );
+          const rawData = data.Cuerpo.filter((item: any) => {
+            const movId =
+              item.movimiento_id === undefined || item.movimiento_id === null
+                ? this.prestacionesCfg.finiquitoMovimientoCapital
+                : Number(item.movimiento_id);
+            if (movId === this.prestacionesCfg.finiquitoMovimientoCausaMuerte) {
+              return false;
+            }
+            return this.prestacionesCfg.finiquitoMovimientoIdsPermitidos.includes(
+              movId,
+            );
+          });
 
           const mappedData = rawData.map((item: any) => {
             let fechaStr = item.fecha;
@@ -949,7 +939,6 @@ export class FiniquitosComponent
     this.isVerificandoDuplicado = false;
     this.tieneMovimientoFiniquitoActivo = false;
     this.ordenFiniquitoPendienteId = "";
-    this.herederosDistribucion = [];
 
     const cargo = this.loginService.Usuario?.cargo || "";
 
@@ -967,7 +956,6 @@ export class FiniquitosComponent
               }
 
               this.actualizarBloqueoFiniquito();
-              this.cargarHerederosDesdeMilitar();
               this.cargarMovimientos();
               this.verificarOrdenFiniquitoPendiente(this.searchCedula);
               this.getDirectivaID(this.searchCedula);
@@ -1160,6 +1148,9 @@ export class FiniquitosComponent
       return "";
     }
     const sit = this.obtenerSituacionNormalizada();
+    if (sit === "FCP" || sit === "FSP") {
+      return "";
+    }
     const tieneRetiro = this.tieneFechaRetiroValida();
     if ((sit && sit !== "ACT" && sit !== "ACTIVO") || tieneRetiro) {
       const codigo =
@@ -1177,6 +1168,11 @@ export class FiniquitosComponent
     const codigoActivo = this.prestacionesCfg.estatusBeneficiarioActivo ?? 201;
     const codigoFiniquito =
       this.prestacionesCfg.estatusBeneficiarioFiniquito ?? 203;
+
+    if (sit === "FCP" || sit === "FSP") {
+      this.finiquitoBloqueadoMotivo = `Militar Fallecido (${sit}). La liquidación y distribución legal (Art. 43) debe tramitarse en el módulo Finiquito Fallecido.`;
+      return;
+    }
 
     if (statusBeneficiario === codigoFiniquito) {
       this.finiquitoBloqueadoMotivo =
@@ -1206,7 +1202,7 @@ export class FiniquitosComponent
         statusBeneficiario > 0
           ? ` (Código ${statusBeneficiario} · ${sit})`
           : ` (${sit})`;
-      this.finiquitoBloqueadoMotivo = `Militar en Situación Activo${detalle}. Solo se permite procesar finiquitos a personal en situación de Retiro o Fallecimiento sin finiquito cobrado.`;
+      this.finiquitoBloqueadoMotivo = `Militar en Situación Activo${detalle}. Solo se permite procesar finiquitos a personal en situación de Retiro sin finiquito cobrado.`;
       return;
     }
 
@@ -2428,161 +2424,6 @@ export class FiniquitosComponent
     };
   }
 
-  public get esCausaMuerte(): boolean {
-    return this.motivoFiniquito === "CAUSA DE MUERTE / FALLECIMIENTO";
-  }
-
-  public get herederosSeleccionados(): IHerederoFiniquito[] {
-    return this.herederosDistribucion.filter(
-      (h) => h.seleccionado && Number(h.porcentaje) > 0,
-    );
-  }
-
-  public get totalPorcentajeHerederos(): number {
-    const suma = this.herederosDistribucion
-      .filter((h) => h.seleccionado)
-      .reduce((acc, h) => acc + (Number(h.porcentaje) || 0), 0);
-    return Number(suma.toFixed(2));
-  }
-
-  public onMotivoFiniquitoChange(): void {
-    if (this.esCausaMuerte && this.herederosDistribucion.length === 0) {
-      this.cargarHerederosDesdeMilitar();
-    }
-  }
-
-  public cargarHerederosDesdeMilitar(): void {
-    const familiaresRaw = this.militarData?.familiar;
-    if (!Array.isArray(familiaresRaw) || familiaresRaw.length === 0) {
-      this.herederosDistribucion = [];
-      return;
-    }
-
-    const activos = familiaresRaw.filter((f: any) => {
-      const beneficioFalse =
-        f?.beneficio === false ||
-        String(f?.beneficio).toLowerCase() === "false" ||
-        f?.beneficio === 0;
-      return !beneficioFalse;
-    });
-
-    this.herederosDistribucion = activos
-      .map((f: any) => {
-        const db = f?.persona?.datobasico || f || {};
-        const ced = String(db.cedula || "").replace(/\D/g, "").trim();
-        const nombres = [
-          db.nombreprimero || db.nombres || "",
-          db.nombresegundo || "",
-        ]
-          .join(" ")
-          .replace(/\s+/g, " ")
-          .trim();
-        const apellidos = [
-          db.apellidoprimero || db.apellidos || "",
-          db.apellidosegundo || "",
-        ]
-          .join(" ")
-          .replace(/\s+/g, " ")
-          .trim();
-        const nombreCompleto =
-          (db.nombrecompleto || `${nombres} ${apellidos}`).trim() || "BENEFICIARIO";
-
-        const rawPar = String(f?.parentesco || "").trim().toUpperCase();
-        let grupoLegal: "CONYUGE" | "HIJOS" | "PADRES" | "OTROS" = "OTROS";
-        let parentescoLabel = rawPar || "FAMILIAR";
-
-        if (["EA", "CY", "ES", "CO", "CONYUGE", "ESPOSO", "ESPOSA"].includes(rawPar)) {
-          grupoLegal = "CONYUGE";
-          parentescoLabel = "CÓNYUGE";
-        } else if (["HJ", "HIJO", "HIJA"].includes(rawPar)) {
-          grupoLegal = "HIJOS";
-          parentescoLabel = "HIJO(A)";
-        } else if (["PD", "MD", "PA", "MA", "PADRE", "MADRE"].includes(rawPar)) {
-          grupoLegal = "PADRES";
-          parentescoLabel = rawPar === "MD" || rawPar === "MADRE" ? "MADRE" : "PADRE";
-        }
-
-        return {
-          cedula: ced,
-          nombres: nombres || nombreCompleto,
-          apellidos: apellidos,
-          nombreCompleto,
-          parentescoCodigo: rawPar,
-          parentescoLabel,
-          grupoLegal,
-          seleccionado: Boolean(ced),
-          porcentaje: 0,
-        } as IHerederoFiniquito;
-      })
-      .filter((h) => Boolean(h.cedula));
-
-    this.recalcularProrrateoHerederos();
-  }
-
-  /**
-   * Prorrateo legal conforme al Artículo 43 de la Ley Negro Primero:
-   * Cónyuge (60%), Hijos (20%), Padres (20%), con redistribución proporcional
-   * automática cuando algún grupo familiar está ausente.
-   */
-  public recalcularProrrateoHerederos(): void {
-    const seleccionados = this.herederosDistribucion.filter((h) => h.seleccionado);
-    this.herederosDistribucion.forEach((h) => {
-      if (!h.seleccionado) h.porcentaje = 0;
-    });
-    if (seleccionados.length === 0) return;
-
-    const conyuges = seleccionados.filter((h) => h.grupoLegal === "CONYUGE");
-    const hijos = seleccionados.filter((h) => h.grupoLegal === "HIJOS");
-    const padres = seleccionados.filter((h) => h.grupoLegal === "PADRES");
-    const otros = seleccionados.filter((h) => h.grupoLegal === "OTROS");
-
-    const pesoTotal =
-      (conyuges.length > 0 ? 60 : 0) +
-      (hijos.length > 0 ? 20 : 0) +
-      (padres.length > 0 ? 20 : 0);
-
-    if (pesoTotal > 0) {
-      const pctConyuge = conyuges.length > 0 ? (60 / pesoTotal) * 100 : 0;
-      const pctHijos = hijos.length > 0 ? (20 / pesoTotal) * 100 : 0;
-      const pctPadres = padres.length > 0 ? (20 / pesoTotal) * 100 : 0;
-
-      conyuges.forEach((h) => {
-        h.porcentaje = Number((pctConyuge / conyuges.length).toFixed(2));
-      });
-      hijos.forEach((h) => {
-        h.porcentaje = Number((pctHijos / hijos.length).toFixed(2));
-      });
-      padres.forEach((h) => {
-        h.porcentaje = Number((pctPadres / padres.length).toFixed(2));
-      });
-      otros.forEach((h) => {
-        h.porcentaje = 0;
-      });
-    } else {
-      const pctIgual = Number((100 / seleccionados.length).toFixed(2));
-      seleccionados.forEach((h) => {
-        h.porcentaje = pctIgual;
-      });
-    }
-
-    // Ajuste de redondeo en el último beneficiario con cuota > 0 para totalizar exactamente 100%
-    const activosConCuota = seleccionados.filter((h) => h.porcentaje > 0);
-    if (activosConCuota.length > 0) {
-      const suma = activosConCuota.reduce((acc, h) => acc + h.porcentaje, 0);
-      const diff = Number((100 - suma).toFixed(2));
-      if (diff !== 0) {
-        const ultimo = activosConCuota[activosConCuota.length - 1];
-        ultimo.porcentaje = Number((ultimo.porcentaje + diff).toFixed(2));
-      }
-    }
-  }
-
-  public getMontoHeredero(porcentaje: number): number {
-    return Number(
-      ((this.montoNetoLiquidado * (Number(porcentaje) || 0)) / 100).toFixed(2),
-    );
-  }
-
   private insertarOrdenFiniquitoIndividual(orden: IFiniquito): Promise<any> {
     return new Promise((resolve, reject) => {
       const payload = {
@@ -2674,63 +2515,16 @@ export class FiniquitosComponent
       return;
     }
 
-    const ordenesAInsertar: IFiniquito[] = [];
     const baseOrden = this.finiquitoData;
-
-    if (this.esCausaMuerte && this.herederosDistribucion.length > 0) {
-      const seleccionados = this.herederosSeleccionados;
-      if (seleccionados.length === 0) {
-        this.utilService.AlertMini(
-          "top-end",
-          "warning",
-          "Seleccione al menos un heredero legal para distribuir la liquidación por Causa de Muerte.",
-          4000,
-        );
-        return;
-      }
-      if (Math.abs(this.totalPorcentajeHerederos - 100) > 0.01) {
-        this.utilService.AlertMini(
-          "top-end",
-          "warning",
-          `La distribución entre herederos debe sumar exactamente 100% (actual: ${this.totalPorcentajeHerederos}%).`,
-          4000,
-        );
-        return;
-      }
-
-      seleccionados.forEach((h) => {
-        const factor = h.porcentaje / 100;
-        ordenesAInsertar.push({
-          ...baseOrden,
-          cedula_beneficiario: h.cedula,
-          nombres_beneficiario: h.nombres,
-          apellidos_beneficiario: h.apellidos,
-          porcentaje: Math.round(h.porcentaje),
-          monto: this.getMontoHeredero(h.porcentaje),
-          deuda: Number(((baseOrden.deuda || 0) * factor).toFixed(2)),
-          monto_recuperar: Number(
-            ((baseOrden.monto_recuperar || 0) * factor).toFixed(2),
-          ),
-          intereses: Number(((baseOrden.intereses || 0) * factor).toFixed(2)),
-          observacion: `${baseOrden.observacion} [HEREDERO ${h.parentescoLabel} - ${h.porcentaje}%]`,
-        });
-      });
-    } else {
-      ordenesAInsertar.push(baseOrden);
-    }
 
     this.isProcessingAction = true;
     try {
-      for (const orden of ordenesAInsertar) {
-        await this.insertarOrdenFiniquitoIndividual(orden);
-      }
+      await this.insertarOrdenFiniquitoIndividual(baseOrden);
       this.modalService.dismissAll();
       this.utilService.AlertMini(
         "top-end",
         "success",
-        ordenesAInsertar.length > 1
-          ? `Finiquito prorrateado en ${ordenesAInsertar.length} órdenes de pago exitosamente.`
-          : "Finiquito procesado e insertado exitosamente.",
+        "Finiquito procesado e insertado exitosamente.",
         2800,
       );
       this.toggleView();

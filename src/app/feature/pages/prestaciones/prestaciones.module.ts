@@ -5,6 +5,7 @@ import { PrestacionesRoutingModule } from './prestaciones-routing.module';
 
 import { AnticiposComponent } from './anticipos/anticipos.component';
 import { FiniquitosComponent } from './finiquitos/finiquitos.component';
+import { FiniquitosFallecidoComponent } from './finiquitos-fallecido/finiquitos-fallecido.component';
 import { JudicialesComponent } from './judiciales/judiciales.component';
 import { MovimientosComponent } from './movimientos/movimientos.component';
 import { OrdenesPagoComponent } from './ordenes-pago/ordenes-pago.component';
@@ -25,12 +26,19 @@ import { PuntoCuentaComponent } from './anticipos/pdf/punto-cuenta.component';
 import { CartaBancoComponent } from './anticipos/pdf/carta-banco.component';
 import { ActaFiniquitoComponent } from './finiquitos/pdf/acta-finiquito.component';
 import { CartaBancoFiniquitoComponent } from './finiquitos/pdf/carta-banco-finiquito.component';
+import { ActaFiniquitoFallecidoComponent } from './finiquitos-fallecido/pdf/acta-finiquito-fallecido.component';
+import { CartaBancoFiniquitoFallecidoComponent } from './finiquitos-fallecido/pdf/carta-banco-finiquito-fallecido.component';
+// Pendiente formato oficial BYSS:
+// import { ConsultoriaJuridicaFallecidoComponent } from './finiquitos-fallecido/pdf/consultoria-juridica-fallecido.component';
+// import { DiferenciaAsignacionFallecidoComponent } from './finiquitos-fallecido/pdf/diferencia-asignacion-fallecido.component';
+import { HojaVidaComponent } from '../afiliacion/identificacion/pdf/hoja-vida.component';
 import { MedidaJudicialPdfComponent } from './judiciales/pdf/medida-judicial-pdf.component';
 
 @NgModule({
     declarations: [
         AnticiposComponent,
         FiniquitosComponent,
+        FiniquitosFallecidoComponent,
         JudicialesComponent,
         MovimientosComponent,
         OrdenesPagoComponent,
@@ -57,6 +65,11 @@ import { MedidaJudicialPdfComponent } from './judiciales/pdf/medida-judicial-pdf
         CartaBancoComponent,
         ActaFiniquitoComponent,
         CartaBancoFiniquitoComponent,
+        ActaFiniquitoFallecidoComponent,
+        CartaBancoFiniquitoFallecidoComponent,
+        // ConsultoriaJuridicaFallecidoComponent,
+        // DiferenciaAsignacionFallecidoComponent,
+        HojaVidaComponent,
         MedidaJudicialPdfComponent
     ]
 })
